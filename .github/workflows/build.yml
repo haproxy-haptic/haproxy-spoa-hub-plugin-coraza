@@ -13,7 +13,7 @@ env:
   GIT_CONFIG_KEY_0: safe.directory
   GIT_CONFIG_VALUE_0: "*"
   # renovate: datasource=docker depName=golang
-  GO_VERSION: "1.26.0"
+  GO_VERSION: "1.27.4"
   # renovate: datasource=crate depName=cargo-auditable
   CARGO_AUDITABLE_VERSION: "0.7.4"
   CARGO_INCREMENTAL: "0"
@@ -23,7 +23,7 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     # bookworm pins glibc 2.36, the floor the published .so targets.
-    container: rust:1.94-bookworm
+    container: rust:1.100-bookworm
     strategy:
       fail-fast: false
       matrix:
