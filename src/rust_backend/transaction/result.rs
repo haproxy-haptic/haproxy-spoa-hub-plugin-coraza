@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::fmt::Write as _;
 
 use sha2::{Digest, Sha256};
 use zentinel_modsec::{
@@ -218,7 +219,7 @@ impl RuleCatalog {
             let data = match self.data_log {
                 MatchedDataLog::None => String::new(),
                 MatchedDataLog::Truncate => bounded(bytes, self.data_limit),
-                MatchedDataLog::Hash => format!("sha256:{:x}", Sha256::digest(bytes)),
+                MatchedDataLog::Hash => sha256_hex(bytes),
             };
             if data.is_empty() {
                 log::warn!("WAF rule matched rule_id={} msg={text:?}", message.rule_id);
@@ -277,6 +278,15 @@ fn bounded(bytes: &[u8], limit: i32) -> String {
         value.push_str("...");
     }
     value
+}
+
+fn sha256_hex(bytes: &[u8]) -> String {
+    Sha256::digest(bytes)
+        .iter()
+        .fold(String::from("sha256:"), |mut out, b| {
+            let _ = write!(out, "{b:02x}");
+            out
+        })
 }
 
 #[cfg(test)]
@@ -366,5 +376,17 @@ SecRule REQUEST_METHOD "@streq GET" "id:3,phase:1,redirect:/target,status:307""#
         assert_eq!(result.data, "/tar...");
         assert!(catalog.result(&tx, false, 4).data.is_empty());
         assert_eq!(bounded(b"a\n\xff", 3), "a..");
+    }
+
+    #[test]
+    fn hashed_data_is_lowercase_hex_sha256() {
+        assert_eq!(
+            sha256_hex(b"abc"),
+            "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+        );
+        assert_eq!(
+            sha256_hex(b""),
+            "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        );
     }
 }
