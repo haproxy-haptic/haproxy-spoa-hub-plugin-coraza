@@ -1,4 +1,5 @@
 //! Match messages use effective compiled actions and the original rule source.
+use super::Exchange;
 use serde_json::{Value, json};
 use std::{borrow::Cow, collections::HashMap, fmt::Write as _, path::PathBuf};
 use zentinel_modsec::{
@@ -189,22 +190,23 @@ impl AuditRules {
             .any(|id| self.by_id.get(id).is_some_and(|r| r.enabled))
     }
 
-    pub(super) fn messages(&self, tx: &Transaction, parts: &str) -> Vec<Value> {
+    pub(super) fn messages(&self, tx: &Transaction, request: &Exchange, parts: &str) -> Vec<Value> {
         let mut messages = Vec::new();
         let (trailer, details) = (parts.find('H'), parts.find('K'));
         if trailer.is_none() && details.is_none() {
             return messages;
         }
-        for group in tx.audit_messages() {
+        for group in tx.messages().chunk_by(|a, b| a.rule_id == b.rule_id) {
             let Some(rule) = group
                 .first()
-                .and_then(|m| self.by_id.get(&m.rule_id))
+                .and_then(|m| m.rule_id.as_ref())
+                .and_then(|id| self.by_id.get(id))
                 .filter(|r| r.enabled)
             else {
                 continue;
             };
             let error = if trailer.is_some_and(|h| details.is_none_or(|k| h < k)) {
-                rule.error_message(group, tx)
+                rule.error_message(group, tx, request)
             } else {
                 String::new()
             };
@@ -214,10 +216,10 @@ impl AuditRules {
                 continue;
             }
             for item in group {
-                let msg = string(&item.message);
+                let msg = string(&item.msg);
                 messages.push(json!({"actionset": self.actionset, "message":msg, "error_message":error,
                     "data":{"file":rule.source.file, "line":rule.source.line, "id":rule.id, "rev":rule.rev, "msg":msg,
-                    "data":string(&item.logdata), "severity":rule.severity, "ver":rule.version,
+                    "data":string(&item.data), "severity":rule.severity, "ver":rule.version,
                     "maturity":rule.maturity, "accuracy":rule.accuracy, "tags":rule.tags, "raw":rule.source.raw}}));
             }
         }
@@ -225,22 +227,21 @@ impl AuditRules {
     }
 }
 
-fn string(bytes: &Option<Vec<u8>>) -> Cow<'_, str> {
-    String::from_utf8_lossy(bytes.as_deref().unwrap_or_default())
+fn string(text: &Option<String>) -> &str {
+    text.as_deref().unwrap_or_default()
 }
 
-fn shortened(bytes: &Option<Vec<u8>>) -> Cow<'_, str> {
-    let value = bytes.as_deref().unwrap_or_default();
+fn shortened(text: &Option<String>) -> Cow<'_, str> {
+    let value = string(text).as_bytes();
     String::from_utf8_lossy(&value[..value.len().min(280)])
 }
 
 impl AuditRule {
-    fn error_message(&self, group: &[RuleMessage], tx: &Transaction) -> String {
-        let request = tx.request_data();
+    fn error_message(&self, group: &[RuleMessage], tx: &Transaction, request: &Exchange) -> String {
         let first = &group[0];
         let display = group
             .iter()
-            .find(|m| m.message.as_ref().is_some_and(|s| !s.is_empty()))
+            .find(|m| m.msg.as_ref().is_some_and(|s| !s.is_empty()))
             .unwrap_or(first);
         let action = if tx.engine_mode() == zentinel_modsec::engine::ruleset::RuleEngineMode::On {
             self.action
@@ -266,13 +267,13 @@ impl AuditRule {
         let _ = write!(
             text,
             ". {} [file {:?}] [line \"{}\"] [id \"{}\"] [rev {:?}] [msg {:?}] [data {:?}] [severity {:?}] [ver {:?}] [maturity \"{}\"] [accuracy \"{}\"]",
-            shortened(&display.message),
+            shortened(&display.msg),
             self.source.file,
             self.source.line,
             self.id,
             self.rev,
-            shortened(&first.message),
-            shortened(&first.logdata),
+            shortened(&first.msg),
+            shortened(&first.data),
             severity,
             self.version,
             self.maturity,
@@ -284,17 +285,17 @@ impl AuditRule {
         let _ = write!(
             text,
             " [hostname {:?}] [uri {:?}] [unique_id {:?}]",
-            request.server_addr,
-            request.uri_raw,
-            tx.id()
+            request.host_ip,
+            request.uri,
+            tx.unique_id()
         );
         for (i, m) in group.iter().enumerate().skip(1) {
-            if !string(&m.message).is_empty() || !string(&m.logdata).is_empty() {
+            if !string(&m.msg).is_empty() || !string(&m.data).is_empty() {
                 let _ = write!(
                     text,
                     "[msg_match_{i} {:?}] [data_match_{i} {:?}]",
-                    shortened(&m.message),
-                    shortened(&m.logdata)
+                    shortened(&m.msg),
+                    shortened(&m.data)
                 );
             }
         }

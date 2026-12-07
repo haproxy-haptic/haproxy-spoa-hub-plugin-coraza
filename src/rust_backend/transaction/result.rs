@@ -117,18 +117,6 @@ impl RuleCatalog {
         }
     }
 
-    pub(super) fn configure_reporting(&self, tx: &mut Transaction) {
-        tx.set_source_qualified_argument_names(true);
-        tx.record_filtered_matched_fields(MAX_MATCHED_FIELDS, is_request_field, |name| {
-            Some(
-                name.strip_suffix(':')
-                    .filter(|prefix| !prefix.contains(':'))
-                    .unwrap_or(name),
-            )
-        });
-        tx.set_record_rule_messages(self.log_matches);
-    }
-
     pub(super) fn result(&self, tx: &Transaction, expose_data: bool, limit: i32) -> Evaluation {
         let mut result = Evaluation::allow();
         let interruption = tx.intervention();
@@ -137,7 +125,7 @@ impl RuleCatalog {
             .and_then(|id| id.parse().ok())
             .unwrap_or(0);
         let mut json = String::new();
-        for id in tx.matched_rule_ids() {
+        for id in tx.matched_rules() {
             result.rules_hit = result.rules_hit.saturating_add(1);
             let Some(info) = self.rules.get(id) else {
                 continue;
@@ -185,10 +173,14 @@ impl RuleCatalog {
 
     fn matched_variables(&self, tx: &Transaction, preferred: i32) -> String {
         let mut matches = Vec::new();
-        for (id, name) in tx.matched_fields() {
-            let Some(info) = id.and_then(|id| self.rules.get(id)) else {
+        for matched in tx.matched_data() {
+            if !is_request_field(matched.variable.as_bytes()) {
+                continue;
+            }
+            let Some(info) = matched.rule_id.as_ref().and_then(|id| self.rules.get(id)) else {
                 continue;
             };
+            let name = matched.variable.as_str();
             let rank = if preferred != 0 && info.id == i64::from(preferred) {
                 0
             } else {
@@ -211,23 +203,23 @@ impl RuleCatalog {
 
     pub(super) fn log(&self, messages: &[RuleMessage]) {
         for message in messages {
-            if !self.rules.get(&message.rule_id).is_some_and(|r| r.log) {
+            let Some(rule_id) = &message.rule_id else {
+                continue;
+            };
+            if !self.rules.get(rule_id).is_some_and(|r| r.log) {
                 continue;
             }
-            let text = bounded(message.message.as_deref().unwrap_or_default(), 512);
-            let bytes = message.logdata.as_deref().unwrap_or_default();
+            let text = bounded(message.msg.as_deref().unwrap_or_default().as_bytes(), 512);
+            let bytes = message.data.as_deref().unwrap_or_default().as_bytes();
             let data = match self.data_log {
                 MatchedDataLog::None => String::new(),
                 MatchedDataLog::Truncate => bounded(bytes, self.data_limit),
                 MatchedDataLog::Hash => sha256_hex(bytes),
             };
             if data.is_empty() {
-                log::warn!("WAF rule matched rule_id={} msg={text:?}", message.rule_id);
+                log::warn!("WAF rule matched rule_id={rule_id} msg={text:?}");
             } else {
-                log::warn!(
-                    "WAF rule matched rule_id={} msg={text:?} data={data:?}",
-                    message.rule_id
-                );
+                log::warn!("WAF rule matched rule_id={rule_id} msg={text:?} data={data:?}");
             }
         }
     }
@@ -305,7 +297,6 @@ SecRule ARGS:category "@streq books" "id:2,phase:1,deny,status:418,severity:CRIT
         .unwrap();
         let catalog = RuleCatalog::new(&engine, &PluginConfig::default());
         let mut tx = engine.new_transaction();
-        catalog.configure_reporting(&mut tx);
         tx.process_uri("/?category=books", "GET", "HTTP/1.1")
             .unwrap();
         tx.process_request_headers().unwrap();
@@ -316,10 +307,7 @@ SecRule ARGS:category "@streq books" "id:2,phase:1,deny,status:418,severity:CRIT
         );
         assert_eq!(result.anomaly_score, 7);
         assert_eq!(result.matched_rules, r#"[{"i":1,"s":5},{"i":2,"s":2}]"#);
-        assert_eq!(
-            result.matched_var,
-            "ARGS_GET:category,ARGS_GET_NAMES:category"
-        );
+        assert_eq!(result.matched_var, "ARGS:category,ARGS_NAMES:category");
         assert!(result.data.is_empty());
         result.allow_through();
         assert!(!result.denied());
@@ -328,7 +316,7 @@ SecRule ARGS:category "@streq books" "id:2,phase:1,deny,status:418,severity:CRIT
     }
 
     #[test]
-    fn matched_field_list_includes_later_targets_and_ranks_whole_chains() {
+    fn matched_field_list_ranks_the_blocking_chain_first() {
         let engine = ModSecurity::from_string(
             r#"
 SecRuleEngine On
@@ -343,7 +331,6 @@ SecRule ARGS:b|ARGS:c "@streq green" "t:none"
         .unwrap();
         let catalog = RuleCatalog::new(&engine, &PluginConfig::default());
         let mut tx = engine.new_transaction();
-        catalog.configure_reporting(&mut tx);
         tx.process_uri(
             "/?fallback=green&extra=green&other=green&a=green&b=green&c=green",
             "GET",
@@ -353,10 +340,7 @@ SecRule ARGS:b|ARGS:c "@streq green" "t:none"
         tx.process_request_headers().unwrap();
         let result = catalog.result(&tx, true, 512);
         assert_eq!((result.status, result.rule_id), (403, 4));
-        assert_eq!(
-            result.matched_var,
-            "ARGS_GET:a,ARGS_GET:b,ARGS_GET:c,ARGS_GET:other,ARGS_GET:fallback"
-        );
+        assert_eq!(result.matched_var, "ARGS:a,ARGS:b,ARGS:fallback");
     }
 
     #[test]
@@ -368,7 +352,6 @@ SecRule REQUEST_METHOD "@streq GET" "id:3,phase:1,redirect:/target,status:307""#
         .unwrap();
         let catalog = RuleCatalog::new(&engine, &PluginConfig::default());
         let mut tx = engine.new_transaction();
-        catalog.configure_reporting(&mut tx);
         tx.process_uri("/", "GET", "HTTP/1.1").unwrap();
         tx.process_request_headers().unwrap();
         let result = catalog.result(&tx, true, 4);

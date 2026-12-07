@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The Rust backend builds on upstream [zentinel-modsec](https://github.com/zentinelproxy/zentinel-modsec) and follows ModSecurity v3 semantics instead of matching Go Coraza. Each rule runs in its own phase, matched input fields are named as v3 names them (`ARGS:q` instead of `ARGS_GET:q`), XML bodies with unquoted attributes are parse errors, and a default action may carry transformations.
+- The Rust backend rejects `@validateSchema` and `SecRequestBodyInMemoryLimit` at admission, as it cannot apply them; `request_body_in_memory_limit` applies to the Go backend only. The bundled `@coraza.conf-recommended` still loads.
+
 ## [0.12.0-rc.9] - 2026-11-27
 
 ### Changed

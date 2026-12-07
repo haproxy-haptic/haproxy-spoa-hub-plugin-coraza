@@ -18,7 +18,7 @@ rust-backend = ["dep:ahash", "dep:zentinel-modsec", "dep:tempfile", "dep:tar", "
 ahash = { version = "0.8", optional = true }
 chrono = { version = "0.4", default-features = false, features = ["clock"], optional = true }
 regex = { version = "1", optional = true }
-zentinel-modsec = { git = "https://github.com/haproxy-haptic/zentinel-modsec", rev = "bb599230717628a56719e00654f6565143261e9f", default-features = false, optional = true }
+zentinel-modsec = { git = "https://github.com/zentinelproxy/zentinel-modsec", rev = "a861ca09b03583bd17491a9c343e26277337be71", default-features = false, optional = true }
 tracing = { version = "0.1", optional = true }
 tracing-subscriber = { version = "0.3", default-features = false, features = ["registry"], optional = true }
 tempfile = { version = "3", optional = true }

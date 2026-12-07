@@ -10,7 +10,7 @@ The default build uses Go Coraza and links it into the plugin as a C archive. It
 cargo build --locked --release --target-dir target/go
 ```
 
-For the Rust engine, use Rust 1.94.1 or newer. This build uses the pinned [HAPTIC zentinel-modsec engine](https://github.com/haproxy-haptic/zentinel-modsec) and its Rust libinjection detector. It builds without a Go toolchain.
+For the Rust engine, use Rust 1.94.1 or newer. This build uses the pinned [zentinel-modsec engine](https://github.com/zentinelproxy/zentinel-modsec), which follows ModSecurity v3 semantics, and its Rust libinjection detector. It builds without a Go toolchain.
 
 ```sh
 cargo build --locked --release --no-default-features --features rust-backend --target-dir target/rust
@@ -27,9 +27,9 @@ The release workflow builds and signs both libraries for each supported architec
 
 ### Choosing an engine for a policy
 
-Both plugins load OWASP CRS 4.25.0 and use Coraza's multiphase evaluation order. A phase-2 rule that inspects only the request method can block during phase 1. A rule that counts `&ARGS` counts query arguments during request-header inspection and form arguments during body inspection. The hub reports up to five distinct matched input fields, including their query or body origin. The [policy comparison](benches/backend/README.md) runs the same requests through each plugin and compares the hub's returned variables.
+Both plugins load OWASP CRS 4.25.0. The Go plugin uses Coraza's multiphase evaluation order: a phase-2 rule that inspects only the request method can block during phase 1, and a rule that counts `&ARGS` counts query arguments during request-header inspection and form arguments during body inspection. The Rust plugin evaluates each rule in its own phase, as ModSecurity v3 does. The hub reports up to five distinct matched input fields; Go includes their query or body origin (`ARGS_GET:q`), Rust names them as ModSecurity v3 does (`ARGS:q`). The [policy comparison](benches/backend/README.md) runs the same requests through each plugin and compares the hub's returned variables.
 
-The Rust build compiles embedded and staged rule files in a private temporary directory. Give the hub a writable `TMPDIR`. For admission of a staged JSON Schema, include its referenced JSON files in the same staged tree. The Rust backend reports unsupported rule features during policy loading. Connector match logging is available on both builds. Both builds also support serial JSON transaction auditing. To log the request and response headers and rules that matched, configure the trusted policy:
+The Rust build compiles embedded and staged rule files in a private temporary directory. Give the hub a writable `TMPDIR`. The Rust backend reports unsupported rule features, such as `@validateSchema` and `SecRequestBodyInMemoryLimit`, during policy loading. Connector match logging is available on both builds. Both builds also support serial JSON transaction auditing. To log the request and response headers and rules that matched, configure the trusted policy:
 
 ```apache
 SecAuditEngine RelevantOnly
@@ -76,7 +76,7 @@ request_body_in_memory_limit = 131072
 | `directives` | string | Embedded CRS | SecLang WAF directives |
 | `directives_file` | string | - | Path to additional directives file |
 | `request_body_limit` | int | 4096 | Max request body bytes to buffer |
-| `request_body_in_memory_limit` | int | 4096 | Max body bytes in memory |
+| `request_body_in_memory_limit` | int | 4096 | Max body bytes in memory (Go only; ModSecurity v3 has no such limit) |
 | `response_body_limit` | int | 4096 | Max response body bytes to buffer |
 | `response_check` | bool | false | Enable response-phase inspection |
 | `detect_only` | bool | false | Default log-only verdict for request and response inspection |

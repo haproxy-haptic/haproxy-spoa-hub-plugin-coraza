@@ -199,8 +199,10 @@ mod tests {
     use crate::rust_backend::transaction::RuleCatalog;
 
     fn lease(engine: &zentinel_modsec::ModSecurity, marker: &str) -> Lease {
+        let mut tx = engine.new_transaction();
+        tx.set_unique_id(marker);
         Lease {
-            tx: engine.new_transaction_with_id(marker),
+            tx,
             catalog: Arc::new(RuleCatalog::new(engine, &PluginConfig::default())),
             logged: 0,
             audit: None,
@@ -215,7 +217,7 @@ mod tests {
         assert!(cache.insert("key", lease(&engine, "old"), ttl, 1));
         assert!(!cache.insert("other", lease(&engine, "other"), ttl, 1));
         assert!(cache.insert("key", lease(&engine, "new"), ttl, 1));
-        assert_eq!(cache.take("key").unwrap().tx.id(), "new");
+        assert_eq!(cache.take("key").unwrap().tx.unique_id(), "new");
         assert!(cache.take("key").is_none());
         assert!(cache.insert("expired", lease(&engine, "expired"), Duration::ZERO, 1));
         assert!(cache.insert("live", lease(&engine, "live"), ttl, 1));
