@@ -19,7 +19,7 @@ env:
   GIT_CONFIG_KEY_0: safe.directory
   GIT_CONFIG_VALUE_0: "*"
   # renovate: datasource=docker depName=golang
-  GO_VERSION: "1.26.0"
+  GO_VERSION: "1.27.4"
   # renovate: datasource=github-releases depName=kubernetes-sigs/kind
   KIND_VERSION: "v0.33.0"
   CARGO_INCREMENTAL: "0"
@@ -28,7 +28,7 @@ env:
 jobs:
   fmt:
     runs-on: ubuntu-24.04
-    container: rust:1.94-bookworm
+    container: rust:1.100-bookworm
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -38,7 +38,7 @@ jobs:
 
   clippy:
     runs-on: ubuntu-24.04
-    container: rust:1.94-bookworm
+    container: rust:1.100-bookworm
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -52,7 +52,7 @@ jobs:
 
   rust-backend:
     runs-on: ubuntu-24.04
-    container: rust:1.94-bookworm
+    container: rust:1.100-bookworm
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -76,7 +76,7 @@ jobs:
 
   test:
     runs-on: ubuntu-24.04
-    container: rust:1.94-bookworm
+    container: rust:1.100-bookworm
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -91,7 +91,7 @@ jobs:
 
   bench:
     runs-on: ubuntu-24.04
-    container: rust:1.94-bookworm
+    container: rust:1.100-bookworm
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
