@@ -141,7 +141,7 @@ The shutdown log also contains a `rules_hit` field. It reports the engine-wide t
 
 ## Performance Tuning
 
-With one request in flight through hub v0.13.0 and OWASP CRS 4.25.0, median GET latency was 1,382 µs with Go and 324 µs with Rust. A request and its correlated response took 1,474 µs and 384 µs respectively. These figures come from interleaved runs on a shared Linux host. [Benchmark, policy comparison and replay instructions](benches/backend/results/993a588.md)
+With one request in flight through hub v0.13.0 and OWASP CRS 4.25.0, median GET latency was 650 µs with Go and 141 µs with Rust. A request and its correlated response took 811 µs and 220 µs respectively. These figures come from interleaved runs on a Linux host. [Benchmark and replay instructions](benches/backend/results/fea5c8b.md)
 
 For the Go build, keep the Go runtime under the container limit, but leave garbage collection
 enabled. Disabling GC allows hostile request traffic to grow the process until
