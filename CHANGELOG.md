@@ -2,53 +2,21 @@
 
 ## [Unreleased]
 
-### Changed
+## [0.12.0] - 2026-12-09
 
-- The Rust backend builds on upstream [zentinel-modsec](https://github.com/zentinelproxy/zentinel-modsec) and follows ModSecurity v3 semantics instead of matching Go Coraza. Each rule runs in its own phase, matched input fields are named as v3 names them (`ARGS:q` instead of `ARGS_GET:q`), XML bodies with unquoted attributes are parse errors, and a default action may carry transformations.
-- With `SecAuditEngine RelevantOnly`, the Rust backend records every transaction with a rule message not marked `noauditlog`, whatever its status, as ModSecurity v3 does. A rule leaves a message unless the last of its `log`, `nolog`, `auditlog` and `noauditlog` is `nolog` or `noauditlog`, and a chained or multi-target rule leaves one message.
-- The Rust backend rejects `@validateSchema` and `SecRequestBodyInMemoryLimit` at admission, as it cannot apply them; `request_body_in_memory_limit` applies to the Go backend only. The bundled `@coraza.conf-recommended` still loads.
+### Added
 
-## [0.12.0-rc.9] - 2026-11-27
-
-### Changed
-
+- Choose the WAF engine with the hub plugin's `library` setting. `libcoraza_plugin.so` runs Go Coraza and remains the default. `libcoraza_rust_plugin.so` runs [zentinel-modsec](https://github.com/zentinelproxy/zentinel-modsec), a Rust engine that follows ModSecurity v3 semantics rather than Go Coraza's. Both libraries ship for Linux amd64, arm64 and armv7.
+  - The Rust backend names matched input fields as v3 does (`ARGS:q` instead of `ARGS_GET:q`), runs each rule in its own phase, treats XML bodies with unquoted attributes as parse errors, and accepts transformations in a default action.
+  - With `SecAuditEngine RelevantOnly`, the Rust backend records every transaction with a rule message not marked `noauditlog`, whatever its status, as ModSecurity v3 does. A rule leaves a message unless the last of its `log`, `nolog`, `auditlog` and `noauditlog` is `nolog` or `noauditlog`, and a chained or multi-target rule leaves one message.
+  - The Rust backend rejects `@validateSchema` and `SecRequestBodyInMemoryLimit` at admission, as it cannot apply them; `request_body_in_memory_limit` applies to the Go backend only. The bundled `@coraza.conf-recommended` still loads.
+- With OWASP CRS 4.25.0, the Rust backend reduced paired median latency by 73–78% across the tested workloads and peaked at half the resident memory of Go. [Benchmarks](https://github.com/haproxy-haptic/haproxy-spoa-hub-plugin-coraza/blob/v0.12.0/benches/backend/results/fea5c8b.md)
+- The Rust backend supports serial JSON transaction auditing to stdout or a file, including request and response headers, status filtering, per-rule audit controls and phase-5 completion.
 - Release builds train profile-guided optimization on SPOE requests for AMD64, ARM64 and ARMv7. Both WAF backends are trained, with a separate CPU profile for the Go engine.
 
-## [0.12.0-rc.8] - 2026-11-20
+### Changed
 
-- The Rust engine reuses bounded transformations across rules and reduces rule-ID and libinjection keyword lookup costs.
-
-## [0.12.0-rc.7] - 2026-11-20
-
-- The Rust engine reduces request-time allocation for macro expansion, TX and audit bookkeeping, and whitespace and comment transformations.
-
-## [0.12.0-rc.6] - 2026-11-20
-
-- The Rust WAF compiles macro operands once, uses faster keyed lookups, and avoids allocating rule IDs, ignored match names, and keyword lookup strings during request evaluation.
-
-## [0.12.0-rc.5] - 2026-11-20
-
-- The SPOE `rules_hit` count now follows the same CRS control-rule filter as `plugin_coraza_rule_hits_total` on both backends.
-
-## [0.12.0-rc.4] - 2026-11-19
-
-- The Rust backend matches Go Coraza's ASCII word boundaries, XML namespace attribute classification, and parse-error reporting for malformed XML and multipart request bodies.
-- Repeated Rust policy validation reuses compiled regular expressions from the last successful validation.
-
-## [0.12.0-rc.3] - 2026-11-19
-
-- Both backends omit unscored OWASP CRS control matches from `plugin_coraza_rule_hits_total` by default. Set `include_crs_control_rule_hits = true` to restore those counters.
-
-## [0.12.0-rc.2] - 2026-11-19
-
-- Rust now honors `SecRxPreFilter`, resolves transaction time variables, and follows Go's request URI normalization, literal regex braces and custom policy admission for component signatures and default actions.
-
-- The Rust backend supports serial JSON transaction auditing to stdout or a file with `SecAuditLogParts ABFHKZ`, including status filtering, per-rule audit controls, and phase-5 completion.
-
-## [0.12.0-rc.1] - 2026-11-19
-
-- Choose the WAF engine with the hub plugin's `library` setting. `libcoraza_plugin.so` runs Go Coraza and remains the default. `libcoraza_rust_plugin.so` runs the Rust engine with its Rust libinjection detector. Both libraries ship for Linux amd64, arm64 and armv7.
-- Both engines agreed on all 99 hub replies across 35 policies. With OWASP CRS 4.25.0, the Rust backend reduced paired median latency by 73–78% across the tested workloads. [Policy comparison and benchmarks](https://github.com/haproxy-haptic/haproxy-spoa-hub-plugin-coraza/blob/v0.12.0-rc.1/benches/backend/results/993a588.md)
+- Both backends omit unscored OWASP CRS control matches from `plugin_coraza_rule_hits_total` and the SPOE `rules_hit` count by default. Set `include_crs_control_rule_hits = true` to restore those counters.
 
 ## [0.11.0] - 2026-11-17
 
