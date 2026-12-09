@@ -1788,6 +1788,56 @@ SecRule REQUEST_URI "@streq /test" "id:4,phase:1,deny,status:403,tag:OWASP_CRS"
         }
     }
 
+    /// HAProxy's `req.ver` and `res.ver` give the bare version (`1.1`, `2.0`).
+    /// The rules see `HTTP/` and the version, as ModSecurity v3's
+    /// `processURI` sets `REQUEST_PROTOCOL`, which CRS 920430 checks against
+    /// `tx.allowed_http_versions`.
+    #[test]
+    fn rules_see_the_haproxy_version_as_an_http_protocol() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|error| error.into_inner());
+        let mut context = make_context(
+            r#"SecRuleEngine On
+SecRule REQUEST_PROTOCOL "!@within HTTP/1.0 HTTP/1.1 HTTP/2 HTTP/2.0" "id:9601,phase:1,deny,status:403"
+SecRule RESPONSE_PROTOCOL "!@within HTTP/1.0 HTTP/1.1 HTTP/2 HTTP/2.0" "id:9602,phase:3,deny,status:403""#,
+        );
+        context
+            .config
+            .insert("response_check".into(), ConfigValue::Bool(true));
+        let mut plugin = CorazaPlugin::__new();
+        plugin.__init(&context).unwrap();
+        for version in ["1.1", "2.0", "HTTP/1.1"] {
+            let mut request = make_check_request("/");
+            request
+                .args
+                .insert("version".into(), SpoeValue::String(version.into()));
+            let result = plugin.__process(&request).unwrap();
+            assert!(
+                matches!(find_var(&result, "action"), SpoeValue::String(a) if a.as_str() == "allow"),
+                "request version {version:?}: {:?}",
+                find_var(&result, "rule_id")
+            );
+            let mut response = SpoeMessage {
+                name: "check-response".into(),
+                args: RHashMap::new(),
+                stream_id: 1,
+                frame_id: 2,
+            };
+            response
+                .args
+                .insert("id".into(), find_var(&result, "id").clone());
+            response.args.insert("status".into(), SpoeValue::Int32(200));
+            response
+                .args
+                .insert("version".into(), SpoeValue::String(version.into()));
+            let result = plugin.__process(&response).unwrap();
+            assert!(
+                matches!(find_var(&result, "resp_rule_id"), SpoeValue::Int32(0)),
+                "response version {version:?}: {:?}",
+                find_var(&result, "resp_rule_id")
+            );
+        }
+    }
+
     #[test]
     fn pending_response_keeps_its_request_policy_across_a_plugin_reload() {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|error| error.into_inner());

@@ -67,6 +67,18 @@ fn checked_metadata(value: i32, field: &str) -> zentinel_modsec::Result<u16> {
     })
 }
 
+/// The protocol as ModSecurity v3 records it: `HTTP/` and the version, as its
+/// `processURI` sets `REQUEST_PROTOCOL` from the bare version a connector
+/// passes (`src/transaction.cc`). HAProxy's `req.ver` and `res.ver` give the
+/// bare version. A version that already names the protocol is kept.
+fn http_protocol(version: &str) -> Cow<'_, str> {
+    if version.starts_with("HTTP/") {
+        Cow::Borrowed(version)
+    } else {
+        Cow::Owned(format!("HTTP/{version}"))
+    }
+}
+
 fn request_phases(
     tx: &mut Transaction,
     request: &Request<'_>,
@@ -76,6 +88,7 @@ fn request_phases(
     let host_port = checked_metadata(request.dst_port, "destination port")?;
     tx.set_client_addr(request.src_ip, client_port);
     tx.set_server_addr(request.dst_ip, host_port);
+    let protocol = http_protocol(request.version);
     let uri = if request.query.is_empty() {
         Cow::Borrowed(request.path)
     } else {
@@ -88,13 +101,13 @@ fn request_phases(
             host_ip: request.dst_ip.to_owned(),
             host_port,
             method: request.method.to_owned(),
-            protocol: request.version.to_owned(),
+            protocol: protocol.clone().into_owned(),
             uri: uri.clone().into_owned(),
             request_headers: audit_headers(headers(request.headers)),
             response_headers: Default::default(),
         });
     }
-    tx.process_uri(&uri, request.method, request.version)?;
+    tx.process_uri(&uri, request.method, &protocol)?;
     for (key, value) in headers(request.headers) {
         tx.add_request_header_bytes(key, value)?;
     }
@@ -120,7 +133,7 @@ fn response_phases(
     if let Some(t) = time {
         t.response(status, audit_headers(headers(response.headers)));
     }
-    tx.set_response_status(status, response.version);
+    tx.set_response_status(status, &http_protocol(response.version));
     timed(time, 3, || tx.process_response_headers())?;
     if !tx.has_intervention() && !response.body.is_empty() {
         tx.append_response_body(response.body)?;
