@@ -330,7 +330,7 @@ dependencies = [
 
 [[package]]
 name = "coraza-plugin"
-version = "0.12.0"
+version = "0.12.1"
 dependencies = [
  "ahash",
  "chrono",

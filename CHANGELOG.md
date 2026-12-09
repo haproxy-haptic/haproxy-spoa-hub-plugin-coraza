@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-09
+
 ### Fixed
 
 - The Rust backend gives rules the HTTP version from HAProxy's `req.ver` and `res.ver` as `HTTP/1.1` rather than `1.1`, as ModSecurity v3 records it. With the bare version, OWASP CRS rule 920430 flagged every request as an HTTP version the policy doesn't allow, and its score alone reached the default blocking threshold.
