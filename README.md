@@ -38,7 +38,7 @@ SecAuditLog /dev/stdout
 SecAuditLogFormat JSON
 ```
 
-With `RelevantOnly`, a configured `SecAuditLogRelevantStatus` selects by response or interruption status, including a detection-only interruption. Without a status expression, a matching rule must enable audit logging. The recommended Coraza configuration supplies a status expression. `SecAuditEngine On` records every transaction.
+With `RelevantOnly`, a configured `SecAuditLogRelevantStatus` selects by response or interruption status. On the Go backend this includes a detection-only interruption, and without a status expression a matching rule must enable audit logging. The Rust backend follows ModSecurity v3 and also records every transaction with a rule message not marked `noauditlog`, whatever its status. A rule leaves a message unless the last of its `log`, `nolog`, `auditlog` and `noauditlog` is `nolog` or `noauditlog`. The recommended Coraza configuration supplies a status expression. `SecAuditEngine On` records every transaction.
 
 The Rust writer supports parts `ABFHKZ` and subsets. These exclude HTTP bodies. Header values, query strings, expanded rule messages and `logdata` may still contain secrets. Audit output is independent of connector match logging and its redaction settings. Use a mounted file path to keep records out of container stdout. Rust creates new files with mode `0600` by default and accepts `SecAuditLogFileMode` in octal. Admission validates the directives without creating the destination. Each Rust audit record identifies the physical source line of the rule, including rules from included files.
 

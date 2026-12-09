@@ -115,16 +115,17 @@ impl AuditWriter {
         match tx.audit_engine_override().unwrap_or(self.config.mode) {
             AuditEngineMode::Off => false,
             AuditEngineMode::On => true,
+            // A relevant status, or any message for the audit log, keeps the
+            // transaction, as v3's `AuditLog::saveIfRelevant`.
             AuditEngineMode::RelevantOnly => {
-                if let Some(expr) = &self.config.relevant_status {
-                    let status = tx
-                        .intervention()
-                        .map(|interruption| interruption.status)
-                        .or(time.response_status);
-                    expr.is_match(&status.map(|n| n.to_string()).unwrap_or_default())
-                } else {
-                    self.rules.relevant(tx)
-                }
+                tx.messages().iter().any(|message| !message.no_audit_log)
+                    || self.config.relevant_status.as_ref().is_some_and(|expr| {
+                        let status = tx
+                            .intervention()
+                            .map(|interruption| interruption.status)
+                            .or(time.response_status);
+                        expr.is_match(&status.map(|n| n.to_string()).unwrap_or_default())
+                    })
             }
         }
     }
@@ -259,5 +260,72 @@ mod tests {
             .collect();
         ids.sort();
         assert_eq!(ids, ["new", "old"]);
+    }
+
+    /// ModSecurity v3 keeps a transaction in a RelevantOnly audit log when its
+    /// status is relevant or any of its messages is for the audit log, and
+    /// writes all of its messages (`AuditLog::saveIfRelevant`,
+    /// `Transaction::toJSON`). `noauditlog` leaves no message, as `nolog`.
+    #[test]
+    fn relevant_only_keeps_transactions_with_messages_for_the_audit_log() {
+        let dir = tempfile::tempdir().unwrap();
+        let target = dir.path().join("audit.log");
+        let policy = format!(
+            r#"SecAuditLog {}
+SecAuditEngine RelevantOnly
+SecAuditLogRelevantStatus "^409$"
+SecAuditLogParts AHKZ
+SecAuditLogFormat JSON
+SecRuleEngine DetectionOnly
+SecRule ARGS:a "@streq 1" "id:1,phase:1,pass,nolog,auditlog"
+SecRule ARGS:b "@streq 1" "id:2,phase:1,pass,log,noauditlog"
+SecRule ARGS:c "@streq 1" "id:3,phase:1,deny,status:409,log"
+SecRule ARGS:d "@streq 1" "id:4,phase:1,pass,noauditlog,log"
+SecRule ARGS:e "@streq 1" "id:5,phase:1,pass,nolog""#,
+            target.display()
+        );
+        let waf = create_waf(&policy, None, 0, 0, 0, &PluginConfig::default()).unwrap();
+        for (id, query, status) in [
+            ("audit", "a=1", 200),
+            ("quiet", "b=1", 200),
+            ("detected", "c=1", 200),
+            ("not-for-audit", "d=1", 200),
+            ("not-for-audit-relevant", "d=1", 409),
+            ("silent", "e=1", 200),
+        ] {
+            let mut tx = waf.engine.new_transaction();
+            tx.set_unique_id(id);
+            tx.process_uri(&format!("/?{query}"), "GET", "HTTP/1.1")
+                .unwrap();
+            tx.process_request_headers().unwrap();
+            let mut session = AuditSession::start(waf.audit.as_ref().unwrap());
+            session.response(status, Headers::new());
+            session.finish(&tx).unwrap();
+        }
+        let records: Vec<(String, Vec<i64>)> = fs::read_to_string(target)
+            .unwrap()
+            .lines()
+            .map(|line| {
+                let record = serde_json::from_str::<Value>(line).unwrap();
+                let ids = record["messages"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .map(|m| m["data"]["id"].as_i64().unwrap())
+                    .collect();
+                (
+                    record["transaction"]["id"].as_str().unwrap().to_owned(),
+                    ids,
+                )
+            })
+            .collect();
+        assert_eq!(
+            records,
+            [
+                ("audit".to_owned(), vec![1]),
+                ("detected".to_owned(), vec![3]),
+                ("not-for-audit-relevant".to_owned(), vec![4]),
+            ]
+        );
     }
 }

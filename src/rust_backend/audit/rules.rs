@@ -5,7 +5,7 @@ use std::{borrow::Cow, collections::HashMap, fmt::Write as _, path::PathBuf};
 use zentinel_modsec::{
     ModSecurity, Transaction,
     engine::{RuleMessage, phase::Phase},
-    parser::{Action, Directive, DisruptiveAction, FlowAction, LoggingAction, MetadataAction},
+    parser::{Action, Directive, DisruptiveAction, FlowAction, MetadataAction},
 };
 
 #[derive(Default)]
@@ -103,7 +103,6 @@ impl RuleSources {
 
 struct AuditRule {
     id: u64,
-    enabled: bool,
     phase: u8,
     action: &'static str,
     severity: i16,
@@ -133,7 +132,6 @@ impl AuditRules {
                 let Ok(id) = name.parse() else { continue };
                 let mut info = AuditRule {
                     id,
-                    enabled: phase == Phase::RequestBody,
                     phase: phase.number(),
                     action: "Warning",
                     severity: -1,
@@ -146,12 +144,6 @@ impl AuditRules {
                 };
                 for action in &rule.actions {
                     match action {
-                        Action::Logging(LoggingAction::Log | LoggingAction::AuditLog) => {
-                            info.enabled = true
-                        }
-                        Action::Logging(LoggingAction::NoLog | LoggingAction::NoAuditLog) => {
-                            info.enabled = false
-                        }
                         Action::Metadata(MetadataAction::Severity(n)) => {
                             info.severity = i16::from(*n)
                         }
@@ -184,12 +176,6 @@ impl AuditRules {
         }
     }
 
-    pub(super) fn relevant(&self, tx: &Transaction) -> bool {
-        tx.matched_rules()
-            .iter()
-            .any(|id| self.by_id.get(id).is_some_and(|r| r.enabled))
-    }
-
     pub(super) fn messages(&self, tx: &Transaction, request: &Exchange, parts: &str) -> Vec<Value> {
         let mut messages = Vec::new();
         let (trailer, details) = (parts.find('H'), parts.find('K'));
@@ -201,7 +187,6 @@ impl AuditRules {
                 .first()
                 .and_then(|m| m.rule_id.as_ref())
                 .and_then(|id| self.by_id.get(id))
-                .filter(|r| r.enabled)
             else {
                 continue;
             };

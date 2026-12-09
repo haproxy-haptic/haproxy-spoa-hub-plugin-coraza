@@ -53,4 +53,4 @@ python3 benches/backend/audit_parity.py \
     --rust target/bench-plugins/libcoraza_rust_plugin.so
 ```
 
-The comparison reads real JSON records from stdout and files for benign requests, checks the selected records and matches every field apart from timestamps and timings. It checks that neither request nor response body appears with parts `ABFHKZ`.
+The comparison reads real JSON records from stdout and files for benign requests, checks the selected records and matches every field apart from timestamps and timings. It checks that neither request nor response body appears with parts `ABFHKZ`. The Rust backend follows ModSecurity v3, so both comparisons report where v3 and Coraza decide, select or write records differently.
