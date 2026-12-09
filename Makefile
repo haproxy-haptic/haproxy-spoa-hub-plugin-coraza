@@ -33,8 +33,8 @@ build-profiled-backends:
 	$(MAKE) stage-backends
 
 stage-backends:
-	install -D -m 755 "$(GO_TARGET_DIR)/$(RELEASE_DIR)/libcoraza_plugin.so" "$(BUNDLE_DIR)/libcoraza_plugin.so"
-	install -D -m 755 "$(RUST_TARGET_DIR)/$(RELEASE_DIR)/libcoraza_plugin.so" "$(BUNDLE_DIR)/libcoraza_rust_plugin.so"
+	install -D -m 755 "$(GO_TARGET_DIR)/$(RELEASE_DIR)/libwaf_plugin.so" "$(BUNDLE_DIR)/libwaf_plugin.so"
+	install -D -m 755 "$(RUST_TARGET_DIR)/$(RELEASE_DIR)/libwaf_plugin.so" "$(BUNDLE_DIR)/libwaf_rust_plugin.so"
 
 test-go:
 	cd go && go test -race -tags "$(GO_TAGS)" ./...

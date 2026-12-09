@@ -54,10 +54,10 @@ def response(tx_id, body=b'available'):
 
 
 def check(result, action='allow', status=0, rule_id=None, prefix=''):
-    expected = {'coraza.__status': 'ok', 'coraza.' + prefix + 'action': action,
-                'coraza.' + prefix + 'status': status}
+    expected = {'waf.__status': 'ok', 'waf.' + prefix + 'action': action,
+                'waf.' + prefix + 'status': status}
     if rule_id is not None:
-        expected['coraza.' + prefix + 'rule_id'] = rule_id
+        expected['waf.' + prefix + 'rule_id'] = rule_id
     for key, value in expected.items():
         if result.get(key) != value:
             raise ValueError(f'expected {key}={value!r}: {result}')
@@ -68,8 +68,8 @@ def probes(client, responses):
     def verify(label, data, *args, **kwargs):
         _, result = client.notify(data)
         check(result, *args, **kwargs)
-        decisions[label] = {k: v for k, v in result.items() if k != 'coraza.id'}
-        return result.get('coraza.id')
+        decisions[label] = {k: v for k, v in result.items() if k != 'waf.id'}
+        return result.get('waf.id')
     for label, payload in [('GET', GET), ('form', FORM), ('json', JSON)]:
         tx_id = verify(label, payload)
         if responses:
@@ -105,7 +105,7 @@ log_level = "error"
 type = "unix"
 address = {json.dumps(str(address))}
 [[plugins]]
-name = "coraza"
+name = "waf"
 library = {json.dumps(plugin.name)}
 messages = ["check-request", "check-response"]
 [plugins.params]
@@ -154,7 +154,7 @@ def sample(pid, client, workload, payload, count):
         elapsed, result = client.notify(payload)
         check(result)
         if workload == 'request-response':
-            extra, reply = client.notify(response(result['coraza.id']))
+            extra, reply = client.notify(response(result['waf.id']))
             check(reply, prefix='resp_')
             elapsed += extra
         latency.append(elapsed / 1000)

@@ -1,4 +1,4 @@
-# Coraza WAF Plugin for haproxy-spoa-hub
+# WAF Plugin for haproxy-spoa-hub
 
 This [haproxy-spoa-hub](https://github.com/haproxy-haptic/haproxy-spoa-hub) plugin inspects HTTP requests and responses in the hub process. Choose the WAF engine when building the plugin. Both builds expose the same plugin name, hub configuration and SPOE messages.
 
@@ -16,12 +16,12 @@ For the Rust engine, use Rust 1.94.1 or newer. This build uses the pinned [zenti
 cargo build --locked --release --no-default-features --features rust-backend --target-dir target/rust
 ```
 
-To prepare both libraries for a HAPTIC hub image, run `make build-backends` and copy the contents of `target/plugin-bundle/` to the hub plugin directory. Select the engine with the existing `library` setting in the `coraza` plugin entry. All other message routing and configuration keys stay the same.
+To prepare both libraries for a HAPTIC hub image, run `make build-backends` and copy the contents of `target/plugin-bundle/` to the hub plugin directory. Select the engine with the existing `library` setting in the `waf` plugin entry. All other message routing and configuration keys stay the same.
 
 | Hub library setting | Engine |
 |---|---|
-| `library = "libcoraza_plugin.so"` | Go Coraza |
-| `library = "libcoraza_rust_plugin.so"` | Rust zentinel-modsec |
+| `library = "libwaf_plugin.so"` | Go Coraza |
+| `library = "libwaf_rust_plugin.so"` | Rust zentinel-modsec |
 
 The release workflow builds and signs both libraries for each supported architecture. For cross-compilation, install the target's system linker. The Go build also uses a target C compiler for cgo.
 
@@ -48,8 +48,8 @@ The Rust writer supports parts `ABFHKZ` and subsets. These exclude HTTP bodies. 
 
 ```toml
 [[plugins]]
-name = "coraza"
-library = "libcoraza_plugin.so"
+name = "waf"
+library = "libwaf_plugin.so"
 messages = ["check-request"]
 timeout_ms = 15
 max_concurrency = 2
@@ -82,7 +82,7 @@ request_body_in_memory_limit = 131072
 | `detect_only` | bool | false | Default log-only verdict for request and response inspection |
 | `transaction_ttl_ms` | int | 10000 | TTL for cached transactions |
 | `max_cached_transactions` | int | 1024 | Hard cap on response-correlation transactions; requests fail closed when full |
-| `include_crs_control_rule_hits` | bool | false | Include OWASP_CRS-tagged matches without severity in `rules_hit` and `plugin_coraza_rule_hits_total`. Custom rules without that tag, rules with severity, and the rule supplying the verdict always count. |
+| `include_crs_control_rule_hits` | bool | false | Include OWASP_CRS-tagged matches without severity in `rules_hit` and `plugin_waf_rule_hits_total`. Custom rules without that tag, rules with severity, and the rule supplying the verdict always count. |
 | `rule_match_log` | bool | false | Emit a warning per matched rule; disabled by default to avoid log amplification |
 | `matched_data_log` | string | `none` | Matched-data logging mode: `none`, `hash`, or bounded `truncate` |
 | `matched_data_max_bytes` | int | 128 | Bound for truncated logs and exposed matched data |
@@ -108,7 +108,7 @@ comments, blank lines and surrounding whitespace don't count.
 
 ### HAProxy SPOE Configuration
 
-See `examples/spoe-coraza.conf` for the SPOE message definitions and `examples/haproxy.cfg` for the HAProxy frontend rules.
+See `examples/spoe-waf.conf` for the SPOE message definitions and `examples/haproxy.cfg` for the HAProxy frontend rules.
 
 ### Transaction Variables
 
@@ -121,7 +121,7 @@ The plugin sets these variables in HAProxy (prefixed with `hub.<plugin_name>.`):
 | `status` | int | HTTP status code; `drop` is disruptive even though its status is 0 |
 | `rule_id` | int | Matched rule ID |
 | `anomaly_score` | int | CRS anomaly score |
-| `rules_hit` | int | Number of request matches counted by `plugin_coraza_rule_hits_total`, including CRS control rules when configured |
+| `rules_hit` | int | Number of request matches counted by `plugin_waf_rule_hits_total`, including CRS control rules when configured |
 | `rule_ids` | string | Comma-separated IDs of the matched rules that carry a severity (the anomaly score's rules), most severe first, at most 10; absent when none matched |
 | `data` | string | Bounded interruption data; absent unless `expose_matched_data=true` |
 
@@ -131,13 +131,13 @@ The shutdown log also contains a `rules_hit` field. It reports the engine-wide t
 
 | coraza-spoa variable | Hub equivalent |
 |---------------------|----------------|
-| `txn.coraza.action` | `var(txn.hub.coraza.action)` |
-| `txn.coraza.status` | `var(txn.hub.coraza.status)` |
-| `txn.coraza.ruleid` | `var(txn.hub.coraza.rule_id)` |
-| `txn.coraza.id` | `var(txn.hub.coraza.id)` |
-| `txn.coraza.data` | `var(txn.hub.coraza.data)` |
-| `txn.coraza.anomaly_score` | `var(txn.hub.coraza.anomaly_score)` |
-| `txn.coraza.rules_hit` | `var(txn.hub.coraza.rules_hit)` |
+| `txn.coraza.action` | `var(txn.hub.waf.action)` |
+| `txn.coraza.status` | `var(txn.hub.waf.status)` |
+| `txn.coraza.ruleid` | `var(txn.hub.waf.rule_id)` |
+| `txn.coraza.id` | `var(txn.hub.waf.id)` |
+| `txn.coraza.data` | `var(txn.hub.waf.data)` |
+| `txn.coraza.anomaly_score` | `var(txn.hub.waf.anomaly_score)` |
+| `txn.coraza.rules_hit` | `var(txn.hub.waf.rules_hit)` |
 
 ## Performance Tuning
 

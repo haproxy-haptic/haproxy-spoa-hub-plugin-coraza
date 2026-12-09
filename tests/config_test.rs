@@ -1,5 +1,5 @@
-use coraza_plugin::config::PluginConfig;
 use haproxy_spoa_hub_plugin_api::{ConfigValue, PluginContext, RHashMap, RString};
+use waf_plugin::config::PluginConfig;
 
 #[test]
 fn test_default_config() {
@@ -18,7 +18,7 @@ fn test_default_config() {
     assert!(!config.include_crs_control_rule_hits);
     assert_eq!(
         config.matched_data_log,
-        coraza_plugin::config::MatchedDataLog::None
+        waf_plugin::config::MatchedDataLog::None
     );
     assert_eq!(config.matched_data_max_bytes, 128);
     assert!(!config.expose_matched_data);
@@ -64,7 +64,7 @@ fn application_inherits_effective_top_level_waf_fields() {
     );
 
     let parsed = PluginConfig::from_context(&PluginContext {
-        name: RString::from("coraza"),
+        name: RString::from("waf"),
         config,
     });
     let app = &parsed.applications[0];
@@ -101,7 +101,7 @@ fn default_waf_can_be_disabled() {
     let mut config = RHashMap::new();
     config.insert(RString::from("default_waf"), ConfigValue::Bool(false));
     let parsed = PluginConfig::from_context(&PluginContext {
-        name: RString::from("coraza"),
+        name: RString::from("waf"),
         config,
     });
     assert!(!parsed.default_waf);
@@ -109,7 +109,7 @@ fn default_waf_can_be_disabled() {
 
 #[test]
 fn effective_directives_drop_what_corazas_parser_skips() {
-    use coraza_plugin::config::effective_directives;
+    use waf_plugin::config::effective_directives;
     let a = "Include @owasp_crs/*.conf\n\n# policy:a\nSecRuleRemoveById 942100\n";
     let b = "  Include @owasp_crs/*.conf  \r\n# policy:b\n\t# indented comment\nSecRuleRemoveById 942100";
     assert_eq!(effective_directives(a), effective_directives(b));
@@ -127,7 +127,7 @@ fn effective_directives_drop_what_corazas_parser_skips() {
 
 #[test]
 fn effective_directives_keep_a_line_corazas_scanner_cannot_read() {
-    use coraza_plugin::config::effective_directives;
+    use waf_plugin::config::effective_directives;
     let long_comment = format!("# {}\n", "x".repeat(70 * 1024));
     let with = format!("SecRuleEngine On\n{long_comment}SecRuleRemoveById 1\n");
     let without = "SecRuleEngine On\nSecRuleRemoveById 1\n";

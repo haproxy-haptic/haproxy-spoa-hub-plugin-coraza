@@ -7,8 +7,8 @@ type = "unix"
 address = "/var/run/haproxy-spoa-hub.sock"
 
 [[plugins]]
-name = "coraza"
-library = "libcoraza_plugin.so"
+name = "waf"
+library = "libwaf_plugin.so"
 messages = ["check-request"]
 timeout_ms = 15
 

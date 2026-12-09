@@ -3,9 +3,9 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-CLUSTER_NAME="e2e-coraza-$$"
+CLUSTER_NAME="e2e-waf-$$"
 HOST_PORT="${E2E_PORT:-$(( (RANDOM % 30000) + 20000 ))}"
-NAMESPACE="e2e-coraza"
+NAMESPACE="e2e-waf"
 
 # Docker-in-Docker support: node host may differ from localhost
 if [ -n "${DOCKER_HOST:-}" ]; then
@@ -180,7 +180,7 @@ assert_not_eq "Large body does not return 503" "503" "$RESP"
 echo ""
 echo "--- Test 5: Hub logs ---"
 HUB_LOGS=$(kubectl logs -l app=haproxy-hub -n "$NAMESPACE" -c hub --tail=100 2>/dev/null || echo "")
-assert_contains "Hub logs contain plugin activity" "coraza" "$HUB_LOGS"
+assert_contains "Hub logs contain plugin activity" "waf" "$HUB_LOGS"
 
 # --- Summary ---
 echo ""

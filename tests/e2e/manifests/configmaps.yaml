@@ -2,7 +2,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: haproxy-config
-  namespace: e2e-coraza
+  namespace: e2e-waf
 data:
   haproxy.cfg: |
     global
@@ -18,10 +18,10 @@ data:
 
     frontend web
         bind :8080
-        filter spoe engine coraza-waf config /etc/haproxy/spoe-coraza.conf
+        filter spoe engine waf config /etc/haproxy/spoe-waf.conf
 
-        http-request deny deny_status 403 if { var(txn.hub.coraza.action) -m str deny }
-        http-request redirect location %[var(txn.hub.coraza.data)] if { var(txn.hub.coraza.action) -m str redirect }
+        http-request deny deny_status 403 if { var(txn.hub.waf.action) -m str deny }
+        http-request redirect location %[var(txn.hub.waf.data)] if { var(txn.hub.waf.action) -m str redirect }
 
         default_backend app
 
@@ -32,9 +32,9 @@ data:
     backend app
         server backend1 backend:80
 
-  spoe-coraza.conf: |
-    [coraza-waf]
-    spoe-agent coraza_agent
+  spoe-waf.conf: |
+    [waf]
+    spoe-agent waf_agent
         messages check-request
         option var-prefix hub
         use-backend spoa-hub-backend
@@ -50,7 +50,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: hub-config
-  namespace: e2e-coraza
+  namespace: e2e-waf
 data:
   config.toml: |
     plugin_dir = "/etc/haproxy-spoa-hub/plugins"
@@ -62,8 +62,8 @@ data:
     address = "/var/run/spoe/hub.sock"
 
     [[plugins]]
-    name = "coraza"
-    library = "libcoraza_plugin.so"
+    name = "waf"
+    library = "libwaf_plugin.so"
     messages = ["check-request"]
     timeout_ms = 1000
 

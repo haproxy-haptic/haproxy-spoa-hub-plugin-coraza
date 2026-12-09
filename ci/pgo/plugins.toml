@@ -1,6 +1,6 @@
 [[plugins]]
-name = "coraza"
-library = "libcoraza_plugin.so"
+name = "waf"
+library = "libwaf_plugin.so"
 messages = ["check-request"]
 [plugins.params]
 directives = """

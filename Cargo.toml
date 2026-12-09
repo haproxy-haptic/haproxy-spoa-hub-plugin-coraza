@@ -1,9 +1,9 @@
 [package]
-name = "coraza-plugin"
+name = "waf-plugin"
 version = "0.12.1"
 edition = "2024"
 rust-version = "1.86"
-description = "Coraza WAF plugin for haproxy-spoa-hub"
+description = "WAF plugin for haproxy-spoa-hub, on Go Coraza or Rust zentinel-modsec"
 license = "Apache-2.0"
 
 [lib]

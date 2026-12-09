@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: haproxy-hub
-  namespace: e2e-coraza
+  namespace: e2e-waf
 spec:
   replicas: 1
   selector:
@@ -23,8 +23,8 @@ spec:
               mountPath: /usr/local/etc/haproxy/haproxy.cfg
               subPath: haproxy.cfg
             - name: haproxy-config
-              mountPath: /etc/haproxy/spoe-coraza.conf
-              subPath: spoe-coraza.conf
+              mountPath: /etc/haproxy/spoe-waf.conf
+              subPath: spoe-waf.conf
             - name: spoe-sock
               mountPath: /var/run/spoe
           readinessProbe:
@@ -58,7 +58,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: haproxy-hub
-  namespace: e2e-coraza
+  namespace: e2e-waf
 spec:
   type: NodePort
   selector:
