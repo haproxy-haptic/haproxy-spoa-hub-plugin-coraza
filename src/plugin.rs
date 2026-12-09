@@ -40,12 +40,12 @@ impl WafGeneration {
                                 build: &dyn Fn() -> Result<Waf, String>|
          -> Result<Arc<Waf>, String> {
             if let Some((handle, owner)) = compiled.get(&key) {
-                log::info!("WAF {label} shares the compiled rule set of {owner}");
+                log::info!("{label} shares the compiled rule set of {owner}");
                 return Ok(Arc::clone(handle));
             }
             let handle = Arc::new(build()?);
             let rules_count = handle.rule_count();
-            log::info!("WAF {label} initialized with {rules_count} rules");
+            log::info!("{label} initialized with {rules_count} rules");
             compiled.insert(key, (Arc::clone(&handle), label));
             Ok(handle)
         };
@@ -86,7 +86,7 @@ impl WafGeneration {
             applications.insert(app.name.clone(), handle);
         }
         log::info!(
-            "Coraza compiled {} distinct rule set(s) for {} application(s)",
+            "WAF compiled {} distinct rule set(s) for {} application(s)",
             compiled.len(),
             config.applications.len()
         );
@@ -221,7 +221,7 @@ define_plugin!(WafPlugin, {
         let baseline = watcher::fingerprint(&watch_globs);
 
         let generation = WafGeneration::build(&config)
-            .map_err(|error| format!("failed to build Coraza generation: {error}"))?;
+            .map_err(|error| format!("failed to build WAF generation: {error}"))?;
 
         let mut state = self
             .state
@@ -2258,5 +2258,64 @@ SecRule RESPONSE_STATUS "@streq 201" "id:9201,phase:3,deny,status:418""#,
             .__process(&request)
             .expect("complete buffered request should evaluate");
         assert!(matches!(find_var(&inspected, "rule_id"), SpoeValue::Int32(id) if *id == 9301));
+    }
+}
+
+#[cfg(test)]
+mod generation_log_tests {
+    use super::*;
+    use crate::config::AppConfig;
+    use std::sync::Mutex;
+
+    struct Capture(Mutex<Vec<String>>);
+
+    impl log::Log for Capture {
+        fn enabled(&self, _: &log::Metadata<'_>) -> bool {
+            true
+        }
+        fn log(&self, record: &log::Record<'_>) {
+            self.0.lock().unwrap().push(record.args().to_string());
+        }
+        fn flush(&self) {}
+    }
+
+    static CAPTURE: Capture = Capture(Mutex::new(Vec::new()));
+
+    fn app(name: &str, directives: &str) -> AppConfig {
+        AppConfig {
+            name: name.into(),
+            directives: directives.into(),
+            directives_file: None,
+            request_body_limit: 4096,
+            request_body_in_memory_limit: 4096,
+            response_body_limit: 4096,
+        }
+    }
+
+    #[test]
+    fn compile_logs_name_each_rule_set_once() {
+        let _ = log::set_logger(&CAPTURE);
+        log::set_max_level(log::LevelFilter::Info);
+        let own = "SecRuleEngine On\nSecRule ARGS \"@rx probe\" \"id:1001,phase:1,pass,nolog\"";
+        let config = PluginConfig {
+            directives: "SecRuleEngine On".into(),
+            applications: vec![app("log-probe-a", own), app("log-probe-b", own)],
+            ..PluginConfig::default()
+        };
+
+        WafGeneration::build(&config).expect("generation builds");
+
+        let logs = CAPTURE.0.lock().unwrap().clone();
+        let has = |prefix: &str| logs.iter().any(|line| line.starts_with(prefix));
+        assert!(has("default WAF initialized with "), "{logs:?}");
+        assert!(has("WAF app 'log-probe-a' initialized with "), "{logs:?}");
+        assert!(
+            has("WAF app 'log-probe-b' shares the compiled rule set of WAF app 'log-probe-a'"),
+            "{logs:?}"
+        );
+        assert!(
+            has("WAF compiled 2 distinct rule set(s) for 2 application(s)"),
+            "{logs:?}"
+        );
     }
 }
