@@ -1,0 +1,1173 @@
+{
+  "host": "Linux-6.18.63-x86_64-with-glibc2.42",
+  "hub_version": "haproxy-spoa-hub 0.13.0",
+  "sha256": {
+    "hub": "788d072d46c7155d77bfc515e91096a66edcf43e15ff483219c280407733b886",
+    "go": "58a04c74f07ffa93becf3b2d6fe56940575b32ce2f717f4c16084985933bd2f8",
+    "rust": "8cb623452dd44ae82454ec0cec102477fa7589b99551a9bcbf088046fe6977df"
+  },
+  "artifacts": {
+    "go": {
+      "bytes": 21028608,
+      "go_build_info": true,
+      "go_version": "go1.26.10",
+      "defined_markers": [
+        "_cgo_init",
+        "crosscall2",
+        "runtime.main"
+      ]
+    },
+    "rust": {
+      "bytes": 5368328,
+      "go_build_info": false,
+      "go_version": null,
+      "defined_markers": []
+    }
+  },
+  "post_workload_memory": {
+    "get": {
+      "go": {
+        "VmHWM_KiB": 86828,
+        "Rss_KiB": 86828,
+        "Pss_KiB": 81734
+      },
+      "rust": {
+        "VmHWM_KiB": 42552,
+        "Rss_KiB": 42552,
+        "Pss_KiB": 37476
+      }
+    },
+    "form": {
+      "go": {
+        "VmHWM_KiB": 87252,
+        "Rss_KiB": 87152,
+        "Pss_KiB": 82058
+      },
+      "rust": {
+        "VmHWM_KiB": 42552,
+        "Rss_KiB": 42552,
+        "Pss_KiB": 37476
+      }
+    },
+    "json": {
+      "go": {
+        "VmHWM_KiB": 87252,
+        "Rss_KiB": 87152,
+        "Pss_KiB": 82058
+      },
+      "rust": {
+        "VmHWM_KiB": 42552,
+        "Rss_KiB": 42552,
+        "Pss_KiB": 37476
+      }
+    },
+    "request-response": {
+      "go": {
+        "VmHWM_KiB": 87580,
+        "Rss_KiB": 87580,
+        "Pss_KiB": 82509
+      },
+      "rust": {
+        "VmHWM_KiB": 42408,
+        "Rss_KiB": 42408,
+        "Pss_KiB": 37343
+      }
+    }
+  },
+  "policy_sha256": "0059d196bc7121828456f2579659c3dc16c52588a85462a721486c696fe7f8f3",
+  "server_cpus": [
+    5,
+    6
+  ],
+  "client_cpu": 2,
+  "pairs": 12,
+  "requests_per_batch": 300,
+  "probes": {
+    "request": {
+      "go": {
+        "GET": {
+          "coraza.action": "allow",
+          "coraza.status": 0,
+          "coraza.rule_id": 0,
+          "coraza.anomaly_score": 0,
+          "coraza.rules_hit": 0,
+          "coraza.__status": "ok"
+        },
+        "form": {
+          "coraza.action": "allow",
+          "coraza.status": 0,
+          "coraza.rule_id": 0,
+          "coraza.anomaly_score": 0,
+          "coraza.rules_hit": 0,
+          "coraza.__status": "ok"
+        },
+        "json": {
+          "coraza.action": "allow",
+          "coraza.status": 0,
+          "coraza.rule_id": 0,
+          "coraza.anomaly_score": 0,
+          "coraza.rules_hit": 1,
+          "coraza.__status": "ok"
+        },
+        "crs-method": {
+          "coraza.action": "deny",
+          "coraza.status": 403,
+          "coraza.rule_id": 949110,
+          "coraza.anomaly_score": 5,
+          "coraza.rules_hit": 2,
+          "coraza.rule_ids": "911100",
+          "coraza.matched_var": "REQUEST_METHOD,REQUEST_FILENAME",
+          "coraza.__status": "ok"
+        },
+        "form-control": {
+          "coraza.action": "deny",
+          "coraza.status": 409,
+          "coraza.rule_id": 10101,
+          "coraza.anomaly_score": 0,
+          "coraza.rules_hit": 1,
+          "coraza.matched_var": "ARGS_POST:label,REQUEST_FILENAME",
+          "coraza.__status": "ok"
+        },
+        "json-control": {
+          "coraza.action": "deny",
+          "coraza.status": 409,
+          "coraza.rule_id": 10101,
+          "coraza.anomaly_score": 0,
+          "coraza.rules_hit": 2,
+          "coraza.matched_var": "ARGS_POST:json.label,REQUEST_HEADERS:Content-Type,REQUEST_FILENAME",
+          "coraza.__status": "ok"
+        }
+      },
+      "rust": {
+        "GET": {
+          "coraza.action": "allow",
+          "coraza.status": 0,
+          "coraza.rule_id": 0,
+          "coraza.anomaly_score": 0,
+          "coraza.rules_hit": 0,
+          "coraza.__status": "ok"
+        },
+        "form": {
+          "coraza.action": "allow",
+          "coraza.status": 0,
+          "coraza.rule_id": 0,
+          "coraza.anomaly_score": 0,
+          "coraza.rules_hit": 0,
+          "coraza.__status": "ok"
+        },
+        "json": {
+          "coraza.action": "allow",
+          "coraza.status": 0,
+          "coraza.rule_id": 0,
+          "coraza.anomaly_score": 0,
+          "coraza.rules_hit": 1,
+          "coraza.__status": "ok"
+        },
+        "crs-method": {
+          "coraza.action": "deny",
+          "coraza.status": 403,
+          "coraza.rule_id": 949110,
+          "coraza.anomaly_score": 5,
+          "coraza.rules_hit": 2,
+          "coraza.rule_ids": "911100",
+          "coraza.matched_var": "REQUEST_METHOD,REQUEST_FILENAME",
+          "coraza.__status": "ok"
+        },
+        "form-control": {
+          "coraza.action": "deny",
+          "coraza.status": 409,
+          "coraza.rule_id": 10101,
+          "coraza.anomaly_score": 0,
+          "coraza.rules_hit": 1,
+          "coraza.matched_var": "ARGS:label,REQUEST_FILENAME",
+          "coraza.__status": "ok"
+        },
+        "json-control": {
+          "coraza.action": "deny",
+          "coraza.status": 409,
+          "coraza.rule_id": 10101,
+          "coraza.anomaly_score": 0,
+          "coraza.rules_hit": 2,
+          "coraza.matched_var": "ARGS:json.label,REQUEST_HEADERS:Content-Type,REQUEST_FILENAME",
+          "coraza.__status": "ok"
+        }
+      }
+    },
+    "response": {
+      "go": {
+        "GET": {
+          "coraza.action": "allow",
+          "coraza.status": 0,
+          "coraza.rule_id": 0,
+          "coraza.anomaly_score": 0,
+          "coraza.rules_hit": 0,
+          "coraza.__status": "ok"
+        },
+        "GET-response": {
+          "coraza.resp_action": "allow",
+          "coraza.resp_status": 0,
+          "coraza.resp_rule_id": 0,
+          "coraza.__status": "ok"
+        },
+        "form": {
+          "coraza.action": "allow",
+          "coraza.status": 0,
+          "coraza.rule_id": 0,
+          "coraza.anomaly_score": 0,
+          "coraza.rules_hit": 0,
+          "coraza.__status": "ok"
+        },
+        "form-response": {
+          "coraza.resp_action": "allow",
+          "coraza.resp_status": 0,
+          "coraza.resp_rule_id": 0,
+          "coraza.__status": "ok"
+        },
+        "json": {
+          "coraza.action": "allow",
+          "coraza.status": 0,
+          "coraza.rule_id": 0,
+          "coraza.anomaly_score": 0,
+          "coraza.rules_hit": 1,
+          "coraza.__status": "ok"
+        },
+        "json-response": {
+          "coraza.resp_action": "allow",
+          "coraza.resp_status": 0,
+          "coraza.resp_rule_id": 0,
+          "coraza.__status": "ok"
+        },
+        "crs-method": {
+          "coraza.action": "deny",
+          "coraza.status": 403,
+          "coraza.rule_id": 949110,
+          "coraza.anomaly_score": 5,
+          "coraza.rules_hit": 2,
+          "coraza.rule_ids": "911100",
+          "coraza.matched_var": "REQUEST_METHOD,REQUEST_FILENAME",
+          "coraza.__status": "ok"
+        },
+        "form-control": {
+          "coraza.action": "deny",
+          "coraza.status": 409,
+          "coraza.rule_id": 10101,
+          "coraza.anomaly_score": 0,
+          "coraza.rules_hit": 1,
+          "coraza.matched_var": "ARGS_POST:label,REQUEST_FILENAME",
+          "coraza.__status": "ok"
+        },
+        "json-control": {
+          "coraza.action": "deny",
+          "coraza.status": 409,
+          "coraza.rule_id": 10101,
+          "coraza.anomaly_score": 0,
+          "coraza.rules_hit": 2,
+          "coraza.matched_var": "ARGS_POST:json.label,REQUEST_HEADERS:Content-Type,REQUEST_FILENAME",
+          "coraza.__status": "ok"
+        },
+        "response-control-request": {
+          "coraza.action": "allow",
+          "coraza.status": 0,
+          "coraza.rule_id": 0,
+          "coraza.anomaly_score": 0,
+          "coraza.rules_hit": 0,
+          "coraza.__status": "ok"
+        },
+        "response-control": {
+          "coraza.resp_action": "deny",
+          "coraza.resp_status": 412,
+          "coraza.resp_rule_id": 10102,
+          "coraza.__status": "ok"
+        }
+      },
+      "rust": {
+        "GET": {
+          "coraza.action": "allow",
+          "coraza.status": 0,
+          "coraza.rule_id": 0,
+          "coraza.anomaly_score": 0,
+          "coraza.rules_hit": 0,
+          "coraza.__status": "ok"
+        },
+        "GET-response": {
+          "coraza.resp_action": "allow",
+          "coraza.resp_status": 0,
+          "coraza.resp_rule_id": 0,
+          "coraza.__status": "ok"
+        },
+        "form": {
+          "coraza.action": "allow",
+          "coraza.status": 0,
+          "coraza.rule_id": 0,
+          "coraza.anomaly_score": 0,
+          "coraza.rules_hit": 0,
+          "coraza.__status": "ok"
+        },
+        "form-response": {
+          "coraza.resp_action": "allow",
+          "coraza.resp_status": 0,
+          "coraza.resp_rule_id": 0,
+          "coraza.__status": "ok"
+        },
+        "json": {
+          "coraza.action": "allow",
+          "coraza.status": 0,
+          "coraza.rule_id": 0,
+          "coraza.anomaly_score": 0,
+          "coraza.rules_hit": 1,
+          "coraza.__status": "ok"
+        },
+        "json-response": {
+          "coraza.resp_action": "allow",
+          "coraza.resp_status": 0,
+          "coraza.resp_rule_id": 0,
+          "coraza.__status": "ok"
+        },
+        "crs-method": {
+          "coraza.action": "deny",
+          "coraza.status": 403,
+          "coraza.rule_id": 949110,
+          "coraza.anomaly_score": 5,
+          "coraza.rules_hit": 2,
+          "coraza.rule_ids": "911100",
+          "coraza.matched_var": "REQUEST_METHOD,REQUEST_FILENAME",
+          "coraza.__status": "ok"
+        },
+        "form-control": {
+          "coraza.action": "deny",
+          "coraza.status": 409,
+          "coraza.rule_id": 10101,
+          "coraza.anomaly_score": 0,
+          "coraza.rules_hit": 1,
+          "coraza.matched_var": "ARGS:label,REQUEST_FILENAME",
+          "coraza.__status": "ok"
+        },
+        "json-control": {
+          "coraza.action": "deny",
+          "coraza.status": 409,
+          "coraza.rule_id": 10101,
+          "coraza.anomaly_score": 0,
+          "coraza.rules_hit": 2,
+          "coraza.matched_var": "ARGS:json.label,REQUEST_HEADERS:Content-Type,REQUEST_FILENAME",
+          "coraza.__status": "ok"
+        },
+        "response-control-request": {
+          "coraza.action": "allow",
+          "coraza.status": 0,
+          "coraza.rule_id": 0,
+          "coraza.anomaly_score": 0,
+          "coraza.rules_hit": 0,
+          "coraza.__status": "ok"
+        },
+        "response-control": {
+          "coraza.resp_action": "deny",
+          "coraza.resp_status": 412,
+          "coraza.resp_rule_id": 10102,
+          "coraza.__status": "ok"
+        }
+      }
+    }
+  },
+  "probe_field_differences": {
+    "request": {
+      "form-control": {
+        "coraza.matched_var": {
+          "go": "ARGS_POST:label,REQUEST_FILENAME",
+          "rust": "ARGS:label,REQUEST_FILENAME"
+        }
+      },
+      "json-control": {
+        "coraza.matched_var": {
+          "go": "ARGS_POST:json.label,REQUEST_HEADERS:Content-Type,REQUEST_FILENAME",
+          "rust": "ARGS:json.label,REQUEST_HEADERS:Content-Type,REQUEST_FILENAME"
+        }
+      }
+    },
+    "response": {
+      "form-control": {
+        "coraza.matched_var": {
+          "go": "ARGS_POST:label,REQUEST_FILENAME",
+          "rust": "ARGS:label,REQUEST_FILENAME"
+        }
+      },
+      "json-control": {
+        "coraza.matched_var": {
+          "go": "ARGS_POST:json.label,REQUEST_HEADERS:Content-Type,REQUEST_FILENAME",
+          "rust": "ARGS:json.label,REQUEST_HEADERS:Content-Type,REQUEST_FILENAME"
+        }
+      }
+    }
+  },
+  "batches": {
+    "get": [
+      {
+        "go": {
+          "p50_us": 651.453,
+          "p95_us": 843.153,
+          "p99_us": 1409.295,
+          "hub_cpu_us": 729.1862333333333
+        },
+        "rust": {
+          "p50_us": 141.51,
+          "p95_us": 169.811,
+          "p99_us": 220.79,
+          "hub_cpu_us": 145.19571
+        }
+      },
+      {
+        "rust": {
+          "p50_us": 140.65,
+          "p95_us": 149.371,
+          "p99_us": 153.71,
+          "hub_cpu_us": 139.83027
+        },
+        "go": {
+          "p50_us": 649.022,
+          "p95_us": 828.284,
+          "p99_us": 1341.935,
+          "hub_cpu_us": 726.53257
+        }
+      },
+      {
+        "go": {
+          "p50_us": 644.952,
+          "p95_us": 792.643,
+          "p99_us": 1359.455,
+          "hub_cpu_us": 716.0041733333334
+        },
+        "rust": {
+          "p50_us": 141.42,
+          "p95_us": 171.57,
+          "p99_us": 191.51,
+          "hub_cpu_us": 145.34692333333334
+        }
+      },
+      {
+        "rust": {
+          "p50_us": 140.08,
+          "p95_us": 151.49,
+          "p99_us": 177.601,
+          "hub_cpu_us": 140.41077
+        },
+        "go": {
+          "p50_us": 651.803,
+          "p95_us": 740.913,
+          "p99_us": 1345.355,
+          "hub_cpu_us": 719.5219166666667
+        }
+      },
+      {
+        "go": {
+          "p50_us": 645.713,
+          "p95_us": 803.703,
+          "p99_us": 1332.255,
+          "hub_cpu_us": 715.92444
+        },
+        "rust": {
+          "p50_us": 141.771,
+          "p95_us": 169.97,
+          "p99_us": 195.49,
+          "hub_cpu_us": 145.84162
+        }
+      },
+      {
+        "rust": {
+          "p50_us": 140.67,
+          "p95_us": 150.241,
+          "p99_us": 158.72,
+          "hub_cpu_us": 140.32196333333334
+        },
+        "go": {
+          "p50_us": 648.292,
+          "p95_us": 850.044,
+          "p99_us": 1352.935,
+          "hub_cpu_us": 727.1984766666667
+        }
+      },
+      {
+        "go": {
+          "p50_us": 645.492,
+          "p95_us": 854.484,
+          "p99_us": 1502.616,
+          "hub_cpu_us": 714.9255466666667
+        },
+        "rust": {
+          "p50_us": 140.62,
+          "p95_us": 160.75,
+          "p99_us": 180.87,
+          "hub_cpu_us": 142.73535666666666
+        }
+      },
+      {
+        "rust": {
+          "p50_us": 142.611,
+          "p95_us": 169.451,
+          "p99_us": 187.25,
+          "hub_cpu_us": 144.97525333333334
+        },
+        "go": {
+          "p50_us": 656.372,
+          "p95_us": 918.124,
+          "p99_us": 1308.435,
+          "hub_cpu_us": 731.7347133333334
+        }
+      },
+      {
+        "go": {
+          "p50_us": 650.333,
+          "p95_us": 704.753,
+          "p99_us": 1337.245,
+          "hub_cpu_us": 714.1341266666667
+        },
+        "rust": {
+          "p50_us": 141.23,
+          "p95_us": 162.921,
+          "p99_us": 176.371,
+          "hub_cpu_us": 142.69139666666666
+        }
+      },
+      {
+        "rust": {
+          "p50_us": 140.821,
+          "p95_us": 149.16,
+          "p99_us": 158.76,
+          "hub_cpu_us": 139.90797
+        },
+        "go": {
+          "p50_us": 652.623,
+          "p95_us": 852.543,
+          "p99_us": 1349.285,
+          "hub_cpu_us": 727.6772366666667
+        }
+      },
+      {
+        "go": {
+          "p50_us": 642.732,
+          "p95_us": 705.522,
+          "p99_us": 1342.146,
+          "hub_cpu_us": 706.91538
+        },
+        "rust": {
+          "p50_us": 143.141,
+          "p95_us": 171.55,
+          "p99_us": 193.401,
+          "hub_cpu_us": 146.59416
+        }
+      },
+      {
+        "rust": {
+          "p50_us": 140.58,
+          "p95_us": 150.671,
+          "p99_us": 163.64,
+          "hub_cpu_us": 139.99617666666666
+        },
+        "go": {
+          "p50_us": 654.793,
+          "p95_us": 846.733,
+          "p99_us": 1333.205,
+          "hub_cpu_us": 728.2041566666667
+        }
+      }
+    ],
+    "form": [
+      {
+        "go": {
+          "p50_us": 685.863,
+          "p95_us": 890.673,
+          "p99_us": 1423.405,
+          "hub_cpu_us": 782.6847366666667
+        },
+        "rust": {
+          "p50_us": 151.27,
+          "p95_us": 163.341,
+          "p99_us": 184.66,
+          "hub_cpu_us": 151.54941
+        }
+      },
+      {
+        "rust": {
+          "p50_us": 152.63,
+          "p95_us": 181.7,
+          "p99_us": 208.371,
+          "hub_cpu_us": 156.34177666666668
+        },
+        "go": {
+          "p50_us": 696.513,
+          "p95_us": 1123.884,
+          "p99_us": 1447.166,
+          "hub_cpu_us": 807.5827366666666
+        }
+      },
+      {
+        "go": {
+          "p50_us": 685.102,
+          "p95_us": 891.844,
+          "p99_us": 1492.515,
+          "hub_cpu_us": 750.32408
+        },
+        "rust": {
+          "p50_us": 150.841,
+          "p95_us": 162.961,
+          "p99_us": 174.851,
+          "hub_cpu_us": 151.56023333333334
+        }
+      },
+      {
+        "rust": {
+          "p50_us": 150.961,
+          "p95_us": 177.411,
+          "p99_us": 193.761,
+          "hub_cpu_us": 152.93309666666667
+        },
+        "go": {
+          "p50_us": 697.043,
+          "p95_us": 872.353,
+          "p99_us": 1468.375,
+          "hub_cpu_us": 791.92607
+        }
+      },
+      {
+        "go": {
+          "p50_us": 685.133,
+          "p95_us": 895.203,
+          "p99_us": 1403.125,
+          "hub_cpu_us": 778.2411233333333
+        },
+        "rust": {
+          "p50_us": 153.21,
+          "p95_us": 195.271,
+          "p99_us": 321.981,
+          "hub_cpu_us": 159.34464
+        }
+      },
+      {
+        "rust": {
+          "p50_us": 150.53,
+          "p95_us": 158.021,
+          "p99_us": 163.391,
+          "hub_cpu_us": 149.48797333333334
+        },
+        "go": {
+          "p50_us": 686.683,
+          "p95_us": 814.773,
+          "p99_us": 1397.865,
+          "hub_cpu_us": 751.8317333333333
+        }
+      },
+      {
+        "go": {
+          "p50_us": 686.853,
+          "p95_us": 907.724,
+          "p99_us": 1423.605,
+          "hub_cpu_us": 785.2501
+        },
+        "rust": {
+          "p50_us": 156.341,
+          "p95_us": 217.881,
+          "p99_us": 288.261,
+          "hub_cpu_us": 165.13073333333332
+        }
+      },
+      {
+        "rust": {
+          "p50_us": 150.051,
+          "p95_us": 159.46,
+          "p99_us": 164.551,
+          "hub_cpu_us": 149.18656333333334
+        },
+        "go": {
+          "p50_us": 690.342,
+          "p95_us": 877.983,
+          "p99_us": 1460.275,
+          "hub_cpu_us": 760.71867
+        }
+      },
+      {
+        "go": {
+          "p50_us": 686.483,
+          "p95_us": 969.814,
+          "p99_us": 1979.498,
+          "hub_cpu_us": 782.92919
+        },
+        "rust": {
+          "p50_us": 155.971,
+          "p95_us": 193.66,
+          "p99_us": 247.921,
+          "hub_cpu_us": 163.14118
+        }
+      },
+      {
+        "rust": {
+          "p50_us": 150.85,
+          "p95_us": 158.891,
+          "p99_us": 165.211,
+          "hub_cpu_us": 150.10365333333334
+        },
+        "go": {
+          "p50_us": 695.302,
+          "p95_us": 945.863,
+          "p99_us": 1822.107,
+          "hub_cpu_us": 797.1129766666667
+        }
+      },
+      {
+        "go": {
+          "p50_us": 688.562,
+          "p95_us": 885.414,
+          "p99_us": 1707.127,
+          "hub_cpu_us": 759.1044066666667
+        },
+        "rust": {
+          "p50_us": 152.5,
+          "p95_us": 189.581,
+          "p99_us": 249.521,
+          "hub_cpu_us": 156.28601666666665
+        }
+      },
+      {
+        "rust": {
+          "p50_us": 150.731,
+          "p95_us": 160.44,
+          "p99_us": 164.761,
+          "hub_cpu_us": 150.02653
+        },
+        "go": {
+          "p50_us": 686.313,
+          "p95_us": 911.283,
+          "p99_us": 1488.635,
+          "hub_cpu_us": 784.7251533333333
+        }
+      }
+    ],
+    "json": [
+      {
+        "go": {
+          "p50_us": 731.353,
+          "p95_us": 925.314,
+          "p99_us": 1511.516,
+          "hub_cpu_us": 803.6105166666666
+        },
+        "rust": {
+          "p50_us": 157.191,
+          "p95_us": 171.601,
+          "p99_us": 208.071,
+          "hub_cpu_us": 157.65128
+        }
+      },
+      {
+        "rust": {
+          "p50_us": 157.071,
+          "p95_us": 167.451,
+          "p99_us": 173.87,
+          "hub_cpu_us": 156.08734
+        },
+        "go": {
+          "p50_us": 741.973,
+          "p95_us": 972.623,
+          "p99_us": 1567.626,
+          "hub_cpu_us": 842.5405866666666
+        }
+      },
+      {
+        "go": {
+          "p50_us": 738.522,
+          "p95_us": 969.484,
+          "p99_us": 1698.237,
+          "hub_cpu_us": 841.9738366666667
+        },
+        "rust": {
+          "p50_us": 158.78,
+          "p95_us": 190.69,
+          "p99_us": 214.211,
+          "hub_cpu_us": 162.15242333333333
+        }
+      },
+      {
+        "rust": {
+          "p50_us": 156.681,
+          "p95_us": 180.371,
+          "p99_us": 223.22,
+          "hub_cpu_us": 158.62394666666665
+        },
+        "go": {
+          "p50_us": 731.203,
+          "p95_us": 782.243,
+          "p99_us": 1535.906,
+          "hub_cpu_us": 796.6156766666667
+        }
+      },
+      {
+        "go": {
+          "p50_us": 729.913,
+          "p95_us": 940.363,
+          "p99_us": 1617.056,
+          "hub_cpu_us": 829.3018166666667
+        },
+        "rust": {
+          "p50_us": 157.501,
+          "p95_us": 186.121,
+          "p99_us": 212.041,
+          "hub_cpu_us": 161.13672
+        }
+      },
+      {
+        "rust": {
+          "p50_us": 155.921,
+          "p95_us": 165.701,
+          "p99_us": 174.481,
+          "hub_cpu_us": 155.14672666666667
+        },
+        "go": {
+          "p50_us": 742.303,
+          "p95_us": 935.254,
+          "p99_us": 1995.548,
+          "hub_cpu_us": 839.80189
+        }
+      },
+      {
+        "go": {
+          "p50_us": 738.332,
+          "p95_us": 907.863,
+          "p99_us": 1598.956,
+          "hub_cpu_us": 803.4497366666667
+        },
+        "rust": {
+          "p50_us": 157.011,
+          "p95_us": 188.28,
+          "p99_us": 228.101,
+          "hub_cpu_us": 160.84491
+        }
+      },
+      {
+        "rust": {
+          "p50_us": 156.831,
+          "p95_us": 168.101,
+          "p99_us": 194.03,
+          "hub_cpu_us": 157.06376666666668
+        },
+        "go": {
+          "p50_us": 734.713,
+          "p95_us": 974.524,
+          "p99_us": 1914.847,
+          "hub_cpu_us": 844.4537533333333
+        }
+      },
+      {
+        "go": {
+          "p50_us": 741.103,
+          "p95_us": 914.013,
+          "p99_us": 1537.945,
+          "hub_cpu_us": 807.41119
+        },
+        "rust": {
+          "p50_us": 158.49,
+          "p95_us": 193.84,
+          "p99_us": 266.022,
+          "hub_cpu_us": 161.74562
+        }
+      },
+      {
+        "rust": {
+          "p50_us": 156.41,
+          "p95_us": 163.821,
+          "p99_us": 170.481,
+          "hub_cpu_us": 155.31399
+        },
+        "go": {
+          "p50_us": 736.573,
+          "p95_us": 966.193,
+          "p99_us": 1527.905,
+          "hub_cpu_us": 841.7811933333334
+        }
+      },
+      {
+        "go": {
+          "p50_us": 735.553,
+          "p95_us": 901.973,
+          "p99_us": 1589.826,
+          "hub_cpu_us": 804.5356466666667
+        },
+        "rust": {
+          "p50_us": 157.631,
+          "p95_us": 185.621,
+          "p99_us": 207.051,
+          "hub_cpu_us": 159.42129
+        }
+      },
+      {
+        "rust": {
+          "p50_us": 157.25,
+          "p95_us": 177.51,
+          "p99_us": 194.8,
+          "hub_cpu_us": 158.15465333333333
+        },
+        "go": {
+          "p50_us": 739.033,
+          "p95_us": 957.953,
+          "p99_us": 1540.666,
+          "hub_cpu_us": 839.5592433333334
+        }
+      }
+    ],
+    "request-response": [
+      {
+        "go": {
+          "p50_us": 808.123,
+          "p95_us": 993.364,
+          "p99_us": 1787.336,
+          "hub_cpu_us": 913.2716366666667
+        },
+        "rust": {
+          "p50_us": 218.961,
+          "p95_us": 261.791,
+          "p99_us": 319.062,
+          "hub_cpu_us": 223.98667666666665
+        }
+      },
+      {
+        "rust": {
+          "p50_us": 223.952,
+          "p95_us": 345.771,
+          "p99_us": 389.131,
+          "hub_cpu_us": 236.42468
+        },
+        "go": {
+          "p50_us": 824.663,
+          "p95_us": 1020.274,
+          "p99_us": 1629.586,
+          "hub_cpu_us": 901.1903
+        }
+      },
+      {
+        "go": {
+          "p50_us": 808.473,
+          "p95_us": 1028.574,
+          "p99_us": 1608.046,
+          "hub_cpu_us": 911.3716466666667
+        },
+        "rust": {
+          "p50_us": 219.941,
+          "p95_us": 246.631,
+          "p99_us": 277.731,
+          "hub_cpu_us": 218.70743
+        }
+      },
+      {
+        "rust": {
+          "p50_us": 218.91,
+          "p95_us": 246.371,
+          "p99_us": 265.911,
+          "hub_cpu_us": 216.85527
+        },
+        "go": {
+          "p50_us": 812.413,
+          "p95_us": 1026.924,
+          "p99_us": 1621.026,
+          "hub_cpu_us": 905.9468366666666
+        }
+      },
+      {
+        "go": {
+          "p50_us": 811.033,
+          "p95_us": 990.214,
+          "p99_us": 1625.546,
+          "hub_cpu_us": 876.9952266666667
+        },
+        "rust": {
+          "p50_us": 220.651,
+          "p95_us": 254.731,
+          "p99_us": 270.162,
+          "hub_cpu_us": 220.53651333333335
+        }
+      },
+      {
+        "rust": {
+          "p50_us": 220.421,
+          "p95_us": 254.281,
+          "p99_us": 292.501,
+          "hub_cpu_us": 220.17937333333333
+        },
+        "go": {
+          "p50_us": 810.443,
+          "p95_us": 1060.064,
+          "p99_us": 1602.426,
+          "hub_cpu_us": 910.2334
+        }
+      },
+      {
+        "go": {
+          "p50_us": 807.773,
+          "p95_us": 1014.634,
+          "p99_us": 1635.596,
+          "hub_cpu_us": 909.9418266666667
+        },
+        "rust": {
+          "p50_us": 220.661,
+          "p95_us": 252.371,
+          "p99_us": 281.822,
+          "hub_cpu_us": 219.05881666666667
+        }
+      },
+      {
+        "rust": {
+          "p50_us": 219.741,
+          "p95_us": 255.351,
+          "p99_us": 418.751,
+          "hub_cpu_us": 218.33174
+        },
+        "go": {
+          "p50_us": 816.933,
+          "p95_us": 1008.973,
+          "p99_us": 1630.376,
+          "hub_cpu_us": 914.3179533333333
+        }
+      },
+      {
+        "go": {
+          "p50_us": 809.884,
+          "p95_us": 993.574,
+          "p99_us": 1674.837,
+          "hub_cpu_us": 878.02831
+        },
+        "rust": {
+          "p50_us": 223.721,
+          "p95_us": 268.86,
+          "p99_us": 325.202,
+          "hub_cpu_us": 228.35541
+        }
+      },
+      {
+        "rust": {
+          "p50_us": 219.121,
+          "p95_us": 244.381,
+          "p99_us": 266.302,
+          "hub_cpu_us": 216.07703666666666
+        },
+        "go": {
+          "p50_us": 816.483,
+          "p95_us": 1005.072,
+          "p99_us": 1941.536,
+          "hub_cpu_us": 913.77641
+        }
+      },
+      {
+        "go": {
+          "p50_us": 810.983,
+          "p95_us": 1009.793,
+          "p99_us": 1638.226,
+          "hub_cpu_us": 906.7655133333334
+        },
+        "rust": {
+          "p50_us": 219.921,
+          "p95_us": 249.901,
+          "p99_us": 284.6,
+          "hub_cpu_us": 218.43759
+        }
+      },
+      {
+        "rust": {
+          "p50_us": 219.82,
+          "p95_us": 250.891,
+          "p99_us": 270.331,
+          "hub_cpu_us": 218.32404333333332
+        },
+        "go": {
+          "p50_us": 807.083,
+          "p95_us": 1008.604,
+          "p99_us": 1582.545,
+          "hub_cpu_us": 899.8909666666667
+        }
+      }
+    ]
+  },
+  "summary": {
+    "get": {
+      "p50_us": {
+        "go": 649.68,
+        "rust": 141.03,
+        "paired_rust_change_pct": -78.28
+      },
+      "p95_us": {
+        "go": 835.72,
+        "rust": 161.84,
+        "paired_rust_change_pct": -80.52
+      },
+      "p99_us": {
+        "go": 1343.75,
+        "rust": 179.24,
+        "paired_rust_change_pct": -86.8
+      },
+      "hub_cpu_us": {
+        "go": 723.03,
+        "rust": 142.71,
+        "paired_rust_change_pct": -80.14
+      }
+    },
+    "form": {
+      "p50_us": {
+        "go": 686.77,
+        "rust": 151.12,
+        "paired_rust_change_pct": -78.01
+      },
+      "p95_us": {
+        "go": 893.52,
+        "rust": 170.38,
+        "paired_rust_change_pct": -81.13
+      },
+      "p99_us": {
+        "go": 1464.33,
+        "rust": 189.21,
+        "paired_rust_change_pct": -87.25
+      },
+      "hub_cpu_us": {
+        "go": 782.81,
+        "rust": 152.25,
+        "paired_rust_change_pct": -80.25
+      }
+    },
+    "json": {
+      "p50_us": {
+        "go": 737.45,
+        "rust": 157.13,
+        "paired_rust_change_pct": -78.63
+      },
+      "p95_us": {
+        "go": 937.81,
+        "rust": 178.94,
+        "paired_rust_change_pct": -80.89
+      },
+      "p99_us": {
+        "go": 1578.73,
+        "rust": 207.56,
+        "paired_rust_change_pct": -87.17
+      },
+      "hub_cpu_us": {
+        "go": 834.43,
+        "rust": 158.39,
+        "paired_rust_change_pct": -80.66
+      }
+    },
+    "request-response": {
+      "p50_us": {
+        "go": 810.71,
+        "rust": 219.93,
+        "paired_rust_change_pct": -72.82
+      },
+      "p95_us": {
+        "go": 1009.38,
+        "rust": 253.33,
+        "paired_rust_change_pct": -75.13
+      },
+      "p99_us": {
+        "go": 1629.98,
+        "rust": 283.21,
+        "paired_rust_change_pct": -82.68
+      },
+      "hub_cpu_us": {
+        "go": 908.35,
+        "rust": 218.88,
+        "paired_rust_change_pct": -75.86
+      }
+    }
+  }
+}

@@ -954,15 +954,21 @@ mod validate_tests {
 
     #[test]
     fn haptic_custom_policy_admission_matches_runtime_grammar() {
+        const RUST: bool = cfg!(feature = "rust-backend");
         let plugin = CorazaPlugin::__new();
         for (directives, accepted) in [
             ("SecComponentSignature catalog", true),
-            ("SecComponentSignature", false),
+            // The Rust engine skips a signature without a value with a
+            // warning, at admission and at runtime alike; Coraza rejects it.
+            ("SecComponentSignature", RUST),
             (r#"SecDefaultAction "phase:1,pass,t:lowercase""#, true),
             (
                 r#"SecDefaultAction "phase:1,pass,t:lowercase"
 SecRule REQUEST_METHOD "@streq GET" "id:10701,phase:1,pass""#,
-                false,
+                // ModSecurity v3 refuses only `t:none` among a default
+                // action's transformations (seclang-parser.yy); Coraza
+                // refuses them all once a rule follows.
+                RUST,
             ),
             (
                 r#"SecRule TIME_YEAR "@rx ^[0-9]{4}$" "id:10701,phase:1,pass""#,

@@ -124,8 +124,7 @@ impl AuditConfig {
                 Directive::SecRule(r) => &r.actions,
                 Directive::SecAction(r) => &r.actions,
                 Directive::SecDefaultAction(actions) => actions,
-                Directive::SecRuleUpdateActionById { actions, .. }
-                | Directive::SecRuleUpdateActionByIdRanges { actions, .. } => actions,
+                Directive::SecRuleUpdateActionById { actions, .. } => actions,
                 _ => continue,
             };
             for action in actions {

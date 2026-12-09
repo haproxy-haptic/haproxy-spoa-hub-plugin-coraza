@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The Rust backend builds on upstream [zentinel-modsec](https://github.com/zentinelproxy/zentinel-modsec) and follows ModSecurity v3 semantics instead of matching Go Coraza. Each rule runs in its own phase, matched input fields are named as v3 names them (`ARGS:q` instead of `ARGS_GET:q`), XML bodies with unquoted attributes are parse errors, and a default action may carry transformations.
+- With `SecAuditEngine RelevantOnly`, the Rust backend records every transaction with a rule message not marked `noauditlog`, whatever its status, as ModSecurity v3 does. A rule leaves a message unless the last of its `log`, `nolog`, `auditlog` and `noauditlog` is `nolog` or `noauditlog`, and a chained or multi-target rule leaves one message.
+- The Rust backend rejects `@validateSchema` and `SecRequestBodyInMemoryLimit` at admission, as it cannot apply them; `request_body_in_memory_limit` applies to the Go backend only. The bundled `@coraza.conf-recommended` still loads.
+
 ## [0.12.0-rc.9] - 2026-11-27
 
 ### Changed

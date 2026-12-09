@@ -1,6 +1,6 @@
 # Go and Rust backend benchmark
 
-[Current policy parity and full CRS latency](results/993a588.md) · [Earlier benchmark](results/786d014.md)
+[Current full CRS latency](results/fea5c8b.md) · [Fork policy parity and latency](results/993a588.md) · [Earlier benchmark](results/786d014.md)
 
 This harness loads each release library into its own process running the same SPOA hub. A Python client sends SPOP 2.0 NOTIFY frames over a persistent Unix socket and checks every ACK. Both plugins load the embedded recommended configuration, setup file and complete OWASP CRS 4.25.0. Two small extra rules check that the request and response phases actually inspect bodies.
 
@@ -53,4 +53,4 @@ python3 benches/backend/audit_parity.py \
     --rust target/bench-plugins/libcoraza_rust_plugin.so
 ```
 
-The comparison reads real JSON records from stdout and files for benign requests, checks the selected records and matches every field apart from timestamps and timings. It checks that neither request nor response body appears with parts `ABFHKZ`.
+The comparison reads real JSON records from stdout and files for benign requests, checks the selected records and matches every field apart from timestamps and timings. It checks that neither request nor response body appears with parts `ABFHKZ`. The Rust backend follows ModSecurity v3, so both comparisons report where v3 and Coraza decide, select or write records differently.

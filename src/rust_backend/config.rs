@@ -14,7 +14,7 @@ use haproxy_spoa_hub_plugin_api::Diagnostic;
 use tempfile::TempDir;
 use zentinel_modsec::{
     CompiledRuleset, Error, ModSecurity,
-    engine::{phase::Phase, ruleset::CompileOptions},
+    engine::phase::Phase,
     error::SourceLocation,
     parser::{Directive, OperatorName, Parser, ParserHost},
 };
@@ -58,24 +58,19 @@ pub(crate) fn create_waf(
     directives: &str,
     directives_file: Option<&str>,
     req_body_limit: i32,
-    req_body_mem_limit: i32,
+    _req_body_mem_limit: i32,
     resp_body_limit: i32,
     config: &PluginConfig,
 ) -> Result<Waf, String> {
     let files = RuleFiles::new("", false)?;
     let mut parser = parse(directives, directives_file, &files)
         .map_err(|e| files.logical_message(&e.to_string()))?;
-    // Coraza applies positive connector limits after every policy directive.
+    // Positive connector limits apply after every policy directive. ModSecurity
+    // v3 has no in-memory body limit (`seclang-parser.yy` rejects
+    // SecRequestBodyInMemoryLimit), so the memory limit is not applied.
     let mut limits = String::new();
     if req_body_limit > 0 {
-        let mem = if req_body_mem_limit > 0 {
-            req_body_mem_limit.min(req_body_limit)
-        } else {
-            req_body_limit
-        };
-        limits.push_str(&format!(
-            "SecRequestBodyLimit {req_body_limit}\nSecRequestBodyInMemoryLimit {mem}\n"
-        ));
+        limits.push_str(&format!("SecRequestBodyLimit {req_body_limit}\n"));
     }
     if resp_body_limit > 0 {
         limits.push_str(&format!("SecResponseBodyLimit {resp_body_limit}\n"));
@@ -199,9 +194,7 @@ fn compile(parser: Parser, files: &RuleFiles) -> zentinel_modsec::Result<ModSecu
             rule.location.file = Some(root.join(filename));
         }
     }
-    let rules = diagnostics::checked(|| {
-        CompiledRuleset::compile_with_options(directives, CompileOptions::CORAZA_SPOA)
-    })?;
+    let rules = diagnostics::checked(|| CompiledRuleset::compile(directives))?;
     for phase in Phase::ALL {
         for rule in rules.rules_for_phase(phase) {
             if rule.operator.name() == "noMatch" && rule.operator_spec.name != OperatorName::NoMatch
@@ -214,9 +207,7 @@ fn compile(parser: Parser, files: &RuleFiles) -> zentinel_modsec::Result<ModSecu
             }
         }
     }
-    let mut engine = ModSecurity::new(rules);
-    engine.set_autodetect_structured_request_bodies(false);
-    Ok(engine)
+    Ok(ModSecurity::new(rules))
 }
 
 fn config_error(message: impl Into<String>) -> Error {
@@ -439,7 +430,27 @@ impl ParserHost for RuleFiles {
         {
             return Ok(());
         }
-        if name.eq_ignore_ascii_case("SecDataDir")
+        // Coraza's regex prefilter is an optimization without an effect on
+        // matches; the shared default configuration turns it on.
+        if name.eq_ignore_ascii_case("SecRxPreFilter") {
+            let value = argument.trim();
+            if value.eq_ignore_ascii_case("On") || value.eq_ignore_ascii_case("Off") {
+                return Ok(());
+            }
+            return Err(Error::parse(
+                "SecRxPreFilter takes On or Off",
+                location.to_string(),
+            ));
+        }
+        // The bundled Coraza recommendations set options ModSecurity v3 has
+        // no use for; only that file may carry them.
+        if [
+            "SecDataDir",
+            "SecRequestBodyInMemoryLimit",
+            "SecRequestBodyJsonDepthLimit",
+        ]
+        .iter()
+        .any(|known| name.eq_ignore_ascii_case(known))
             && self
                 .embedded
                 .get()
@@ -482,32 +493,6 @@ mod tests {
     }
 
     #[test]
-    fn word_assertions_and_namespace_attributes_match_coraza() {
-        let files = RuleFiles::new("", false).unwrap();
-        let directives = r#"SecRuleEngine On
-SecRule REQUEST_HEADERS:Label "@rx \bword\b" "id:1,phase:1,pass"
-SecRule REQUEST_HEADERS:Label "@detectXSS" "id:2,phase:1,pass""#;
-        let engine = compile(parse(directives, None, &files).unwrap(), &files).unwrap();
-        for (value, expected) in [
-            ("éword", vec!["1"]),
-            ("wordé", vec!["1"]),
-            ("sword", vec![]),
-            (r#"<doc xmlns:meta="urn:example"/>"#, vec![]),
-            (r#"<doc xmlns="urn:example"/>"#, vec!["2"]),
-            (
-                r#"<doc xmlns:meta="urn:example" style="color: red"/>"#,
-                vec!["2"],
-            ),
-        ] {
-            let mut tx = engine.new_transaction();
-            tx.process_uri("/", "GET", "HTTP/1.1").unwrap();
-            tx.add_request_header("Label", value).unwrap();
-            tx.process_request_headers().unwrap();
-            assert_eq!(tx.matched_rules(), expected, "{value}");
-        }
-    }
-
-    #[test]
     fn request_body_parse_errors_reach_phase_two() {
         let files = RuleFiles::new("", false).unwrap();
         let directives = r#"Include @coraza.conf-recommended
@@ -518,8 +503,8 @@ SecRuleEngine DetectionOnly"#;
         for (mime, body, error) in [
             ("text/xml", r#"<a x=\"1\">t</a>"#, true),
             ("text/xml", r#"<a x="1">t</a>"#, false),
-            ("text/xml", "<a x=valid-name>t</a>", false),
-            (multipart, "--form--\n", true),
+            ("text/xml", "<a x=valid-name>t</a>", true),
+            (multipart, "--form--\n", false),
             (multipart, "--form--\r\n", false),
             (multipart, "--form--", false),
             (
@@ -532,7 +517,7 @@ SecRuleEngine DetectionOnly"#;
             tx.process_uri("/", "POST", "HTTP/1.1").unwrap();
             tx.add_request_header("Content-Type", mime).unwrap();
             tx.process_request_headers().unwrap();
-            tx.write_request_body(body.as_bytes()).unwrap();
+            tx.append_request_body(body.as_bytes()).unwrap();
             tx.process_request_body().unwrap();
             assert_eq!(
                 tx.matched_rules().iter().any(|id| id == "200002"),
@@ -595,27 +580,32 @@ SecRuleEngine DetectionOnly"#;
     }
 
     #[test]
-    fn staged_inline_schema_and_its_companion_are_compiled_before_admission() {
-        let staged = serde_json::json!({
-            "schema.json": r#"{"$ref":"type.json"}"#,
-            "type.json": r#"{"type":"object"}"#,
-        });
+    fn operators_the_engine_cannot_evaluate_are_admission_errors() {
+        let staged = serde_json::json!({"schema.json": r#"{"type":"object"}"#});
         let rule = r#"SecRule REQUEST_BODY "@validateSchema schema.json" "id:1,phase:2,deny""#;
-        assert!(validate_directives(rule, &staged.to_string()).is_empty());
-        let mut incomplete = staged;
-        incomplete.as_object_mut().unwrap().remove("type.json");
-        assert!(!validate_directives(rule, &incomplete.to_string()).is_empty());
+        let diagnostics = validate_directives(rule, &staged.to_string());
+        assert_eq!(diagnostics.len(), 1, "{diagnostics:?}");
+        assert!(diagnostics[0].message.contains("ValidateSchema"));
     }
 
     #[test]
     fn unsupported_controls_and_transformations_are_admission_errors() {
-        for rule in [
-            r#"SecAction "id:7,phase:1,pass,ctl:unrecognizedOption=On""#,
-            r#"SecRule ARGS "@streq x" "id:7,phase:1,deny,t:parityOdd7bit""#,
+        for (rule, named) in [
+            (
+                r#"SecAction "id:7,phase:1,pass,ctl:unrecognizedOption=On""#,
+                "unrecognizedOption",
+            ),
+            (
+                r#"SecRule ARGS "@streq x" "id:7,phase:1,deny,t:notATransformation""#,
+                "notATransformation",
+            ),
         ] {
             let diagnostics = validate_directives(rule, "");
             assert_eq!(diagnostics.len(), 1, "{rule}");
-            assert!(diagnostics[0].message.contains('7'));
+            assert!(
+                diagnostics[0].message.contains(named),
+                "{rule}: {diagnostics:?}"
+            );
         }
     }
 
@@ -631,7 +621,6 @@ SecRuleEngine DetectionOnly"#;
         let waf = create_waf("SecRuleEngine Off", file.to_str(), 12, 20, 30, &config).unwrap();
         let body = waf.engine.ruleset().body_config();
         assert_eq!(body.request_limit, 12);
-        assert_eq!(body.request_in_memory_limit, Some(12));
         assert_eq!(body.response_limit, 30);
     }
 }

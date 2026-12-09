@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use zentinel_modsec::{Transaction, engine::ruleset::RuleEngineMode};
 
-use super::audit::{AuditSession, timed};
+use super::audit::{AuditSession, Exchange, headers as audit_headers, timed};
 use super::config::Waf;
 use crate::backend::{Request, Response};
 use crate::config::PluginConfig;
@@ -28,7 +28,7 @@ struct Lease {
 impl Lease {
     fn log_new_matches(&mut self) {
         if self.catalog.log_matches {
-            let messages = self.tx.rule_messages();
+            let messages = self.tx.messages();
             self.catalog.log(&messages[self.logged..]);
             self.logged = messages.len();
         }
@@ -72,26 +72,35 @@ fn request_phases(
     request: &Request<'_>,
     time: &mut Option<Box<AuditSession>>,
 ) -> zentinel_modsec::Result<()> {
-    tx.set_client_addr(
-        request.src_ip,
-        checked_metadata(request.src_port, "source port")?,
-    );
-    tx.set_server_addr(
-        request.dst_ip,
-        checked_metadata(request.dst_port, "destination port")?,
-    );
+    let client_port = checked_metadata(request.src_port, "source port")?;
+    let host_port = checked_metadata(request.dst_port, "destination port")?;
+    tx.set_client_addr(request.src_ip, client_port);
+    tx.set_server_addr(request.dst_ip, host_port);
     let uri = if request.query.is_empty() {
         Cow::Borrowed(request.path)
     } else {
         Cow::Owned(format!("{}?{}", request.path, request.query))
     };
+    if let Some(t) = time {
+        t.request(Exchange {
+            client_ip: request.src_ip.to_owned(),
+            client_port,
+            host_ip: request.dst_ip.to_owned(),
+            host_port,
+            method: request.method.to_owned(),
+            protocol: request.version.to_owned(),
+            uri: uri.clone().into_owned(),
+            request_headers: audit_headers(headers(request.headers)),
+            response_headers: Default::default(),
+        });
+    }
     tx.process_uri(&uri, request.method, request.version)?;
     for (key, value) in headers(request.headers) {
         tx.add_request_header_bytes(key, value)?;
     }
     timed(time, 1, || tx.process_request_headers())?;
     if !tx.has_intervention() && !request.body.is_empty() {
-        tx.write_request_body(request.body)?;
+        tx.append_request_body(request.body)?;
     }
     if !tx.has_intervention() {
         timed(time, 2, || tx.process_request_body())?;
@@ -109,13 +118,12 @@ fn response_phases(
     }
     let status = checked_metadata(response.status, "HTTP status")?;
     if let Some(t) = time {
-        t.response(status);
+        t.response(status, audit_headers(headers(response.headers)));
     }
-    timed(time, 3, || {
-        tx.process_response_headers_with_status(status, response.version)
-    })?;
+    tx.set_response_status(status, response.version);
+    timed(time, 3, || tx.process_response_headers())?;
     if !tx.has_intervention() && !response.body.is_empty() {
-        tx.write_response_body(response.body)?;
+        tx.append_response_body(response.body)?;
     }
     if !tx.has_intervention() {
         timed(time, 4, || tx.process_response_body())?;
@@ -131,9 +139,8 @@ pub(crate) fn evaluate_request(
     detect_only: bool,
 ) -> Result<Evaluation, String> {
     request.validate()?;
-    let mut tx = waf.engine.new_transaction_with_id(request.tx_id);
-    waf.catalog.configure_reporting(&mut tx);
-    tx.set_record_audit_messages(waf.audit.is_some());
+    let mut tx = waf.engine.new_transaction();
+    tx.set_unique_id(request.tx_id.trim());
     let mut lease = Lease {
         tx,
         catalog: Arc::clone(&waf.catalog),

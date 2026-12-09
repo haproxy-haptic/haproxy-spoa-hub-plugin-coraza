@@ -64,9 +64,14 @@ impl<S: Subscriber> Layer<S> for Unsupported {
         {
             return;
         }
+        let rules = if fields.rule_ids.is_empty() {
+            String::new()
+        } else {
+            format!(" in rules {}", fields.rule_ids)
+        };
         self.0.lock().unwrap().push(format!(
-            "{} {} in rules {}: {}",
-            fields.feature, fields.name, fields.rule_ids, fields.reason
+            "{} {}{rules}: {}",
+            fields.feature, fields.name, fields.reason
         ));
     }
 }
