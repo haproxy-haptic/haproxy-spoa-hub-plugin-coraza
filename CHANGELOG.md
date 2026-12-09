@@ -6,7 +6,7 @@
 
 ### Added
 
-- Choose the WAF engine with the hub plugin's `library` setting. `libcoraza_plugin.so` runs Go Coraza and remains the default. `libcoraza_rust_plugin.so` runs [zentinel-modsec](https://github.com/zentinelproxy/zentinel-modsec), a Rust engine that follows ModSecurity v3 semantics rather than Go Coraza's. Both libraries ship for Linux amd64, arm64 and armv7.
+- Choose the WAF engine with the hub plugin's `library` setting. `libcoraza_plugin.so` runs Go Coraza and remains the default. `libcoraza_rust_plugin.so` runs [zentinel-modsec](https://github.com/zentinelproxy/zentinel-modsec) 0.18.0, a Rust engine that follows ModSecurity v3 semantics rather than Go Coraza's. Both libraries ship for Linux amd64, arm64 and armv7.
   - The Rust backend names matched input fields as v3 does (`ARGS:q` instead of `ARGS_GET:q`), runs each rule in its own phase, treats XML bodies with unquoted attributes as parse errors, and accepts transformations in a default action.
   - With `SecAuditEngine RelevantOnly`, the Rust backend records every transaction with a rule message not marked `noauditlog`, whatever its status, as ModSecurity v3 does. A rule leaves a message unless the last of its `log`, `nolog`, `auditlog` and `noauditlog` is `nolog` or `noauditlog`, and a chained or multi-target rule leaves one message.
   - The Rust backend rejects `@validateSchema` and `SecRequestBodyInMemoryLimit` at admission, as it cannot apply them; `request_body_in_memory_limit` applies to the Go backend only. The bundled `@coraza.conf-recommended` still loads.

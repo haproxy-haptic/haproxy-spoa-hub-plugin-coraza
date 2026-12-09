@@ -1634,8 +1634,9 @@ dependencies = [
 
 [[package]]
 name = "zentinel-modsec"
-version = "0.17.0"
-source = "git+https://github.com/zentinelproxy/zentinel-modsec?rev=56172927cc9e66b569de5b6d92b81dd010014c08#56172927cc9e66b569de5b6d92b81dd010014c08"
+version = "0.18.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "04b14b5d0ff97f229125db2829c4e19f8002af66029874b82aa1c87c63bc0896"
 dependencies = [
  "aho-corasick",
  "base64",
