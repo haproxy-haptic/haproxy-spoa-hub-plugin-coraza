@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Rule set logs name each rule set once (`WAF app 'x' initialized with 661 rules`, not `WAF WAF app 'x'`) and say `WAF` instead of `Coraza`.
+
 ## [0.13.0] - 2026-12-09
 
 ### Changed
