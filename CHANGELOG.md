@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Changed
+
+- The plugin is renamed from `coraza` to `waf`, as it runs either Go Coraza or the Rust zentinel-modsec engine. It registers as `waf`, so its metrics are `plugin_waf_*` instead of `plugin_coraza_*`. The libraries are `libwaf_plugin.so` (Go Coraza) and `libwaf_rust_plugin.so` (Rust) instead of `libcoraza_plugin.so` and `libcoraza_rust_plugin.so`, and the repository is `haproxy-haptic/haproxy-spoa-hub-plugin-waf`. Name the plugin `waf` in the hub configuration to read its variables as `txn.hub.waf.*`. Configuration keys and SPOE messages are unchanged.
+
+### Fixed
+
+- The rule reload counter is `plugin_waf_rule_reloads_total`. It was exported as `plugin_coraza_plugin_coraza_rule_reloads_total`, as the hub prefixes the name the plugin gave it, which already carried the prefix.
+
 ## [0.12.1] - 2026-12-09
 
 ### Fixed

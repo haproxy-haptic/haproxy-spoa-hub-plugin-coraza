@@ -11,7 +11,7 @@ set -euo pipefail
 
 VERSION="${1:?usage: $0 <vX.Y.Z>}"
 
-PROJECT_PATH="haproxy-haptic/haproxy-spoa-hub-plugin-coraza"
+PROJECT_PATH="haproxy-haptic/haproxy-spoa-hub-plugin-waf"
 PKG_BASE="https://github.com/${PROJECT_PATH}/releases/download/${VERSION}"
 
 GITHUB_IDENTITY="https://github.com/${PROJECT_PATH}/.github/workflows/release.yml@refs/tags/${VERSION}"

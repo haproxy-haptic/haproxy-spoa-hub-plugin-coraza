@@ -11,8 +11,8 @@ CARGO_TARGET_DIR=target/bench-go cargo build --locked --release --lib
 CARGO_TARGET_DIR=target/bench-rust cargo build --locked --release --lib \
     --no-default-features --features rust-backend
 mkdir -p target/bench-plugins
-cp target/bench-go/release/libcoraza_plugin.so target/bench-plugins/
-cp target/bench-rust/release/libcoraza_plugin.so target/bench-plugins/libcoraza_rust_plugin.so
+cp target/bench-go/release/libwaf_plugin.so target/bench-plugins/
+cp target/bench-rust/release/libwaf_plugin.so target/bench-plugins/libwaf_rust_plugin.so
 ```
 
 The harness checks each unstripped library with `go version -m` and `nm`. Supply a release build of haproxy-spoa-hub. The recorded Linux run used the amd64 glibc binary from the [hub v0.13.0 release](https://github.com/haproxy-haptic/haproxy-spoa-hub/releases/tag/v0.13.0). Choose two server CPUs and a separate client CPU on different physical cores, as reported by `lscpu -e`. Run this command from the project root, substituting the hub path and CPU numbers for the host.
@@ -20,8 +20,8 @@ The harness checks each unstripped library with `go version -m` and `nm`. Supply
 ```sh
 python3 benches/backend/compare.py \
     --hub /path/to/haproxy-spoa-hub \
-    --go target/bench-plugins/libcoraza_plugin.so \
-    --rust target/bench-plugins/libcoraza_rust_plugin.so \
+    --go target/bench-plugins/libwaf_plugin.so \
+    --rust target/bench-plugins/libwaf_rust_plugin.so \
     --server-cpus 5,6 --client-cpu 2 --output comparison.json
 ```
 
@@ -38,8 +38,8 @@ Run the policy comparison against the same release libraries and hub. It sends b
 ```sh
 python3 benches/backend/policy_parity.py \
     --hub /path/to/haproxy-spoa-hub \
-    --go target/bench-plugins/libcoraza_plugin.so \
-    --rust target/bench-plugins/libcoraza_rust_plugin.so --output policy-parity.json
+    --go target/bench-plugins/libwaf_plugin.so \
+    --rust target/bench-plugins/libwaf_rust_plugin.so --output policy-parity.json
 ```
 
 A policy that fails to start the hub or a difference in any returned SPOA field fails the comparison. Each response uses the transaction ID returned by its own backend. IDs are generated independently and are excluded from the field comparison. The JSON records binary and policy hashes, both sets of returned fields, and any differences.
@@ -49,8 +49,8 @@ A policy that fails to start the hub or a difference in any returned SPOA field 
 ```sh
 python3 benches/backend/audit_parity.py \
     --hub /path/to/haproxy-spoa-hub \
-    --go target/bench-plugins/libcoraza_plugin.so \
-    --rust target/bench-plugins/libcoraza_rust_plugin.so
+    --go target/bench-plugins/libwaf_plugin.so \
+    --rust target/bench-plugins/libwaf_rust_plugin.so
 ```
 
 The comparison reads real JSON records from stdout and files for benign requests, checks the selected records and matches every field apart from timestamps and timings. It checks that neither request nor response body appears with parts `ABFHKZ`. The Rust backend follows ModSecurity v3, so both comparisons report where v3 and Coraza decide, select or write records differently.

@@ -1,6 +1,6 @@
 use std::ffi::c_int;
 
-use coraza_plugin::ffi::{self, to_cstring};
+use waf_plugin::ffi::{self, to_cstring};
 
 #[test]
 fn test_waf_create_with_embedded_crs() {

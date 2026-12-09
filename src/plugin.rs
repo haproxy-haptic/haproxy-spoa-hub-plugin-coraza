@@ -40,12 +40,12 @@ impl WafGeneration {
                                 build: &dyn Fn() -> Result<Waf, String>|
          -> Result<Arc<Waf>, String> {
             if let Some((handle, owner)) = compiled.get(&key) {
-                log::info!("Coraza {label} shares the compiled rule set of {owner}");
+                log::info!("WAF {label} shares the compiled rule set of {owner}");
                 return Ok(Arc::clone(handle));
             }
             let handle = Arc::new(build()?);
             let rules_count = handle.rule_count();
-            log::info!("Coraza {label} initialized with {rules_count} rules");
+            log::info!("WAF {label} initialized with {rules_count} rules");
             compiled.insert(key, (Arc::clone(&handle), label));
             Ok(handle)
         };
@@ -66,7 +66,7 @@ impl WafGeneration {
                 },
             )?)
         } else {
-            log::info!("Coraza default WAF disabled; requests without an application are denied");
+            log::info!("Default WAF disabled; requests without an application are denied");
             None
         };
 
@@ -125,7 +125,7 @@ struct State {
 static METRICS: MetricRecorder = MetricRecorder::new();
 
 #[derive(Debug)]
-struct CorazaPlugin {
+struct WafPlugin {
     // Shared with the rule-file watcher thread, which rebuilds the generation
     // against this same state. An Arc rather than a borrow so the state cannot
     // be freed while that thread is between its stop check and its next use.
@@ -136,7 +136,7 @@ struct CorazaPlugin {
     watcher: Mutex<Option<RuleWatcher>>,
 }
 
-impl CorazaPlugin {
+impl WafPlugin {
     /// Replace the rule-file watcher for a new configuration.
     ///
     /// Dropping the previous handle stops and joins its thread first, so a
@@ -188,25 +188,21 @@ fn rebuild_generation(state: &Arc<RwLock<State>>) {
             let mut guard = state.write().unwrap_or_else(|error| error.into_inner());
             guard.generation = Some(generation);
             drop(guard);
-            log::info!("Coraza reloaded its rule set after an on-disk change");
-            METRICS.counter("plugin_coraza_rule_reloads_total", &[("result", "ok")], 1);
+            log::info!("WAF reloaded its rule set after an on-disk change");
+            METRICS.counter("rule_reloads_total", &[("result", "ok")], 1);
         }
         Err(error) => {
             // Loud: a WAF quietly serving rules older than the ones on disk is
             // the failure this whole path exists to avoid.
-            log::warn!("Coraza rule reload failed, keeping the running rule set: {error}");
-            METRICS.counter(
-                "plugin_coraza_rule_reloads_total",
-                &[("result", "failed")],
-                1,
-            );
+            log::warn!("WAF rule reload failed, keeping the running rule set: {error}");
+            METRICS.counter("rule_reloads_total", &[("result", "failed")], 1);
         }
     }
 }
 
-define_plugin!(CorazaPlugin, {
+define_plugin!(WafPlugin, {
     fn new() -> Self {
-        CorazaPlugin {
+        WafPlugin {
             state: Arc::new(RwLock::new(State::default())),
             cache: TransactionCache::default(),
             watcher: Mutex::new(None),
@@ -243,7 +239,7 @@ define_plugin!(CorazaPlugin, {
     }
 
     fn name(&self) -> &str {
-        "coraza"
+        "waf"
     }
 
     fn version(&self) -> &str {
@@ -358,7 +354,7 @@ fn staged_files_json(context: &PluginContext) -> String {
     serde_json::to_string(&map).expect("string map serializes as JSON")
 }
 
-impl Drop for CorazaPlugin {
+impl Drop for WafPlugin {
     fn drop(&mut self) {
         let (allowed, blocked, rules_hit, errors) = self.cache.summary();
         log::info!(
@@ -490,7 +486,7 @@ fn deny_without_application() -> ProcessingResult {
 /// Emit Prometheus metrics for one WAF evaluation. Called from both
 /// `process_request` and `process_response`; centralises the label
 /// shape so the two paths can't drift. Hub prefixes everything with
-/// `plugin_coraza_`.
+/// `plugin_waf_`.
 fn emit_eval_metrics(
     phase: &str,
     result: &Evaluation,
@@ -802,7 +798,7 @@ mod staged_files_tests {
         let mut config = RHashMap::new();
         config.insert(RString::from(STAGED_FILES_KEY), ConfigValue::Table(files));
         PluginContext {
-            name: RString::from("coraza"),
+            name: RString::from("waf"),
             config,
         }
     }
@@ -813,7 +809,7 @@ mod staged_files_tests {
     #[test]
     fn absent_key_yields_empty_payload() {
         let ctx = PluginContext {
-            name: RString::from("coraza"),
+            name: RString::from("waf"),
             config: RHashMap::new(),
         };
         assert_eq!(staged_files_json(&ctx), "");
@@ -870,7 +866,7 @@ mod staged_files_tests {
             ConfigValue::String(RString::from("not a table")),
         );
         let ctx = PluginContext {
-            name: RString::from("coraza"),
+            name: RString::from("waf"),
             config,
         };
         assert_eq!(staged_files_json(&ctx), "");
@@ -892,7 +888,7 @@ mod validate_tests {
             config.insert(RString::from(k), v);
         }
         PluginContext {
-            name: RString::from("coraza"),
+            name: RString::from("waf"),
             config,
         }
     }
@@ -914,7 +910,7 @@ mod validate_tests {
 
     #[test]
     fn empty_config_yields_no_diagnostics() {
-        let plugin = CorazaPlugin::__new();
+        let plugin = WafPlugin::__new();
         let diags = plugin.__validate(&ctx_with(vec![]));
         assert!(
             diags.is_empty(),
@@ -924,7 +920,7 @@ mod validate_tests {
 
     #[test]
     fn empty_directives_string_yields_no_diagnostics() {
-        let plugin = CorazaPlugin::__new();
+        let plugin = WafPlugin::__new();
         let diags = plugin.__validate(&ctx_with(vec![(
             "directives",
             ConfigValue::String("".into()),
@@ -937,7 +933,7 @@ mod validate_tests {
 
     #[test]
     fn valid_directives_yield_no_errors() {
-        let plugin = CorazaPlugin::__new();
+        let plugin = WafPlugin::__new();
         let diags = plugin.__validate(&ctx_with(vec![(
             "directives",
             ConfigValue::String("SecRuleEngine On\n".into()),
@@ -955,7 +951,7 @@ mod validate_tests {
     #[test]
     fn haptic_custom_policy_admission_matches_runtime_grammar() {
         const RUST: bool = cfg!(feature = "rust-backend");
-        let plugin = CorazaPlugin::__new();
+        let plugin = WafPlugin::__new();
         for (directives, accepted) in [
             ("SecComponentSignature catalog", true),
             // The Rust engine skips a signature without a value with a
@@ -996,7 +992,7 @@ SecRule REQUEST_METHOD "@streq GET" "id:10701,phase:1,pass""#,
     /// time rather than crashing the plugin's `init()` later.
     #[test]
     fn invalid_directive_yields_error() {
-        let plugin = CorazaPlugin::__new();
+        let plugin = WafPlugin::__new();
         let diags = plugin.__validate(&ctx_with(vec![(
             "directives",
             ConfigValue::String("SecBogusDirective totally-invalid\n".into()),
@@ -1020,7 +1016,7 @@ SecRule REQUEST_METHOD "@streq GET" "id:10701,phase:1,pass""#,
     /// operator typo case (a misspelled directive name).
     #[test]
     fn unknown_directive_yields_diagnostic_with_line_number() {
-        let plugin = CorazaPlugin::__new();
+        let plugin = WafPlugin::__new();
         // Line 1: SecRuleEngine On (valid)
         // Line 2: blank
         // Line 3: typo of `SecRequestBodyAccess` — unknown directive
@@ -1055,7 +1051,7 @@ SecRule REQUEST_METHOD "@streq GET" "id:10701,phase:1,pass""#,
     /// schemas into one source of truth.
     #[test]
     fn invalid_application_directives_yield_prefixed_error() {
-        let plugin = CorazaPlugin::__new();
+        let plugin = WafPlugin::__new();
         let mut app_table = RHashMap::new();
         app_table.insert(
             RString::from("directives"),
@@ -1096,7 +1092,7 @@ SecRule REQUEST_METHOD "@streq GET" "id:10701,phase:1,pass""#,
     /// one app doesn't suppress validation of another.
     #[test]
     fn multiple_applications_each_validated_with_own_name_prefix() {
-        let plugin = CorazaPlugin::__new();
+        let plugin = WafPlugin::__new();
         let mut applications = RHashMap::new();
         let mut alpha = RHashMap::new();
         alpha.insert(
@@ -1142,7 +1138,7 @@ SecRule REQUEST_METHOD "@streq GET" "id:10701,phase:1,pass""#,
 
     #[test]
     fn equal_effective_directives_still_report_each_applications_errors() {
-        let plugin = CorazaPlugin::__new();
+        let plugin = WafPlugin::__new();
         let mut applications = RHashMap::new();
         for (name, directives) in [
             ("alpha", "# policy:alpha\nSecBogusShared foo\n"),
@@ -1181,7 +1177,7 @@ SecRule REQUEST_METHOD "@streq GET" "id:10701,phase:1,pass""#,
 
     #[test]
     fn disabled_default_waf_directives_are_not_validated() {
-        let plugin = CorazaPlugin::__new();
+        let plugin = WafPlugin::__new();
         let mut app = RHashMap::new();
         app.insert(
             RString::from("directives"),
@@ -1215,7 +1211,7 @@ SecRule REQUEST_METHOD "@streq GET" "id:10701,phase:1,pass""#,
     /// later during plugin initialization.
     #[test]
     fn directives_with_interior_null_byte_does_not_corrupt_memory() {
-        let plugin = CorazaPlugin::__new();
+        let plugin = WafPlugin::__new();
         let directives = "SecRuleEngine On\n\0SecBogus On\n";
         let diags = plugin.__validate(&ctx_with(vec![(
             "directives",
@@ -1245,7 +1241,7 @@ SecRule REQUEST_METHOD "@streq GET" "id:10701,phase:1,pass""#,
     /// false-positive errors for configs that production accepts.
     #[test]
     fn validates_embedded_coreruleset_includes() {
-        let plugin = CorazaPlugin::__new();
+        let plugin = WafPlugin::__new();
         let directives = concat!(
             "SecRuleEngine On\n",
             "Include @coraza.conf-recommended\n",
@@ -1271,7 +1267,7 @@ SecRule REQUEST_METHOD "@streq GET" "id:10701,phase:1,pass""#,
     /// `specs/004-validate-mode/contracts/plugin-api-delta.md`.
     #[test]
     fn diagnostics_have_empty_path_for_hub_to_fill() {
-        let plugin = CorazaPlugin::__new();
+        let plugin = WafPlugin::__new();
         let diags = plugin.__validate(&ctx_with(vec![(
             "directives",
             ConfigValue::String("SecBogusDirective foo\n".into()),
@@ -1340,7 +1336,7 @@ mod reload_tests {
             "the Include must be derived into a watch glob"
         );
 
-        let mut plugin = CorazaPlugin::__new();
+        let mut plugin = WafPlugin::__new();
         plugin.__init(&context).expect("init");
         assert_eq!(rules_now(&plugin), 1, "seeded rule set must compile");
 
@@ -1363,9 +1359,28 @@ mod reload_tests {
     // generation keeps serving until a good one replaces it.
     #[test]
     fn keeps_the_running_rule_set_when_a_reload_fails_to_compile() {
+        use haproxy_spoa_hub_plugin_api::{MetricKind, MetricLabel, RSlice, RStr};
+
+        static RELOADS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+        extern "C" fn collect(
+            _: *const std::ffi::c_void,
+            name: RStr<'_>,
+            labels: RSlice<'_, MetricLabel<'_>>,
+            _: f64,
+            _: MetricKind,
+        ) {
+            if labels
+                .iter()
+                .any(|(k, v)| k.as_str() == "result" && v.as_str() == "failed")
+            {
+                RELOADS.lock().unwrap().push(name.as_str().to_owned());
+            }
+        }
+
         // Serialises against the WAF-count leak assertions: the handle count
         // is process-global, and this test keeps a live WAF across its sleeps.
         let _guard = TEST_LOCK.lock().unwrap_or_else(|error| error.into_inner());
+        METRICS.install(collect, std::ptr::null());
         let dir = rule_dir("badreload");
         std::fs::write(dir.join("crs-rules.conf"), "SecRuleEngine On\n").expect("seed");
 
@@ -1379,7 +1394,7 @@ mod reload_tests {
             ConfigValue::Integer(50),
         );
 
-        let mut plugin = CorazaPlugin::__new();
+        let mut plugin = WafPlugin::__new();
         plugin.__init(&context).expect("init");
         let before = rules_now(&plugin);
 
@@ -1391,6 +1406,16 @@ mod reload_tests {
             rules_now(&plugin),
             before,
             "a rule set that fails to compile must leave the running one in place"
+        );
+        // The hub prefixes the name with `plugin_<plugin name>_`.
+        assert!(
+            RELOADS
+                .lock()
+                .unwrap()
+                .iter()
+                .any(|name| name == "rule_reloads_total"),
+            "{:?}",
+            RELOADS.lock().unwrap()
         );
     }
 
@@ -1474,7 +1499,7 @@ mod reload_tests {
             ConfigValue::Integer(0),
         );
 
-        let mut plugin = CorazaPlugin::__new();
+        let mut plugin = WafPlugin::__new();
         plugin.__init(&context).expect("init");
         let before = rules_now(&plugin);
 
@@ -1492,7 +1517,7 @@ mod reload_tests {
         );
     }
 
-    fn rules_now(plugin: &CorazaPlugin) -> i32 {
+    fn rules_now(plugin: &WafPlugin) -> i32 {
         let state = plugin
             .state
             .read()
@@ -1505,7 +1530,7 @@ mod reload_tests {
             .rule_count()
     }
 
-    fn wait_for_rules(plugin: &CorazaPlugin, want: i32) -> bool {
+    fn wait_for_rules(plugin: &WafPlugin, want: i32) -> bool {
         for _ in 0..40 {
             if rules_now(plugin) == want {
                 return true;
@@ -1530,7 +1555,7 @@ mod reload_tests {
             ConfigValue::String(directives.into()),
         );
         PluginContext {
-            name: RString::from("coraza"),
+            name: RString::from("waf"),
             config,
         }
     }
@@ -1557,7 +1582,7 @@ mod reload_tests {
             ConfigValue::Table(applications),
         );
         PluginContext {
-            name: RString::from("coraza"),
+            name: RString::from("waf"),
             config,
         }
     }
@@ -1688,7 +1713,7 @@ SecRule REQUEST_URI "@streq /test" "id:4,phase:1,deny,status:403,tag:OWASP_CRS"
                     ConfigValue::Bool(true),
                 );
             }
-            let mut plugin = CorazaPlugin::__new();
+            let mut plugin = WafPlugin::__new();
             plugin.__init(&context).unwrap();
             let clean_hits: &[&str] = if include_controls { &["1"] } else { &[] };
             let detection_hits: &[&str] = if include_controls {
@@ -1732,7 +1757,7 @@ SecRule REQUEST_URI "@streq /test" "id:4,phase:1,deny,status:403,tag:OWASP_CRS"
     fn process_after_reload_uses_new_init_waf() {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|error| error.into_inner());
         // Init #1 — first plugin instance with rule 9001 blocking /v1.
-        let mut plugin1 = CorazaPlugin::__new();
+        let mut plugin1 = WafPlugin::__new();
         plugin1
             .__init(&make_context(
                 "SecRuleEngine On\n\
@@ -1744,7 +1769,7 @@ SecRule REQUEST_URI "@streq /test" "id:4,phase:1,deny,status:403,tag:OWASP_CRS"
         // blocking /v2. Must run BEFORE plugin1 is dropped to mirror
         // the hub's reload pipeline (build-new → init-new →
         // atomic-swap → drop-old).
-        let mut plugin2 = CorazaPlugin::__new();
+        let mut plugin2 = WafPlugin::__new();
         plugin2
             .__init(&make_context(
                 "SecRuleEngine On\n\
@@ -1794,7 +1819,7 @@ SecRule REQUEST_URI "@streq /test" "id:4,phase:1,deny,status:403,tag:OWASP_CRS"
     #[test]
     fn crs_passes_an_ordinary_request_and_blocks_an_attack() {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|error| error.into_inner());
-        let mut plugin = CorazaPlugin::__new();
+        let mut plugin = WafPlugin::__new();
         plugin
             .__init(&make_context(
                 "SecRuleEngine On\nInclude @crs-setup.conf.example\nInclude @owasp_crs/*.conf\n",
@@ -1849,7 +1874,7 @@ SecRule RESPONSE_PROTOCOL "!@within HTTP/1.0 HTTP/1.1 HTTP/2 HTTP/2.0" "id:9602,
         context
             .config
             .insert("response_check".into(), ConfigValue::Bool(true));
-        let mut plugin = CorazaPlugin::__new();
+        let mut plugin = WafPlugin::__new();
         plugin.__init(&context).unwrap();
         for version in ["1.1", "2.0", "HTTP/1.1"] {
             let mut request = make_check_request("/");
@@ -1894,12 +1919,12 @@ SecRule RESPONSE_STATUS "@streq 201" "id:9201,phase:3,deny,status:418""#,
         old_config
             .config
             .insert("response_check".into(), ConfigValue::Bool(true));
-        let mut original = CorazaPlugin::__new();
+        let mut original = WafPlugin::__new();
         original.__init(&old_config).unwrap();
         let result = original.__process(&make_check_request("/created")).unwrap();
         let id = find_var(&result, "id").clone();
 
-        let mut replacement = CorazaPlugin::__new();
+        let mut replacement = WafPlugin::__new();
         replacement
             .__init(&make_context("SecRuleEngine On"))
             .unwrap();
@@ -1936,7 +1961,7 @@ SecRule RESPONSE_STATUS "@streq 201" "id:9201,phase:3,deny,status:418""#,
     fn failed_generation_build_leaves_serving_instance_unchanged_and_leak_free() {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|error| error.into_inner());
         let baseline = backend::active_count();
-        let mut serving = CorazaPlugin::__new();
+        let mut serving = WafPlugin::__new();
         serving
             .__init(&make_context(
                 "SecRuleEngine On\n\
@@ -1944,7 +1969,7 @@ SecRule RESPONSE_STATUS "@streq 201" "id:9201,phase:3,deny,status:418""#,
             ))
             .expect("serving generation should initialize");
 
-        let mut candidate = CorazaPlugin::__new();
+        let mut candidate = WafPlugin::__new();
         let failed = candidate.__init(&make_context_with_app(
             "SecRuleEngine On\n",
             "broken",
@@ -1973,7 +1998,7 @@ SecRule RESPONSE_STATUS "@streq 201" "id:9201,phase:3,deny,status:418""#,
     #[test]
     fn removed_application_name_is_not_visible_in_new_generation() {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|error| error.into_inner());
-        let mut old = CorazaPlugin::__new();
+        let mut old = WafPlugin::__new();
         old.__init(&make_context_with_app(
             "SecRuleEngine On\n",
             "legacy",
@@ -1982,7 +2007,7 @@ SecRule RESPONSE_STATUS "@streq 201" "id:9201,phase:3,deny,status:418""#,
         ))
         .expect("old generation should initialize");
 
-        let mut new = CorazaPlugin::__new();
+        let mut new = WafPlugin::__new();
         new.__init(&make_context("SecRuleEngine On\n"))
             .expect("new generation should initialize");
 
@@ -2009,7 +2034,7 @@ SecRule RESPONSE_STATUS "@streq 201" "id:9201,phase:3,deny,status:418""#,
         let _guard = TEST_LOCK.lock().unwrap_or_else(|error| error.into_inner());
         let baseline = backend::active_count();
         for generation in 0..3 {
-            let mut plugin = CorazaPlugin::__new();
+            let mut plugin = WafPlugin::__new();
             plugin
                 .__init(&make_context_with_app(
                     "SecRuleEngine On\n",
@@ -2048,7 +2073,7 @@ SecRule RESPONSE_STATUS "@streq 201" "id:9201,phase:3,deny,status:418""#,
                 ("larger-body", &excluded, Some(65_536)),
             ],
         );
-        let mut plugin = CorazaPlugin::__new();
+        let mut plugin = WafPlugin::__new();
         plugin.__init(&context).expect("init");
         assert_eq!(
             backend::active_count(),
@@ -2087,7 +2112,7 @@ SecRule RESPONSE_STATUS "@streq 201" "id:9201,phase:3,deny,status:418""#,
             context
                 .config
                 .insert(RString::from("default_waf"), ConfigValue::Bool(false));
-            let mut plugin = CorazaPlugin::__new();
+            let mut plugin = WafPlugin::__new();
             plugin.__init(&context).expect("init");
             assert_eq!(
                 backend::active_count(),
@@ -2122,7 +2147,7 @@ SecRule RESPONSE_STATUS "@streq 201" "id:9201,phase:3,deny,status:418""#,
     #[test]
     fn buffered_body_requires_explicit_completeness() {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|error| error.into_inner());
-        let mut plugin = CorazaPlugin::__new();
+        let mut plugin = WafPlugin::__new();
         plugin
             .__init(&make_context("SecRuleEngine On\nSecRequestBodyAccess On\n"))
             .expect("plugin should initialize");
@@ -2145,7 +2170,7 @@ SecRule RESPONSE_STATUS "@streq 201" "id:9201,phase:3,deny,status:418""#,
     #[test]
     fn missing_body_mode_defaults_to_header_only() {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|error| error.into_inner());
-        let mut plugin = CorazaPlugin::__new();
+        let mut plugin = WafPlugin::__new();
         plugin
             .__init(&make_context(
                 "SecRuleEngine On\n\
@@ -2170,7 +2195,7 @@ SecRule RESPONSE_STATUS "@streq 201" "id:9201,phase:3,deny,status:418""#,
     #[test]
     fn detect_only_coerces_statusless_drop_to_allow() {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|error| error.into_inner());
-        let mut plugin = CorazaPlugin::__new();
+        let mut plugin = WafPlugin::__new();
         plugin
             .__init(&make_context(
                 "SecRuleEngine On\n\
@@ -2198,7 +2223,7 @@ SecRule RESPONSE_STATUS "@streq 201" "id:9201,phase:3,deny,status:418""#,
     #[test]
     fn header_only_mode_never_inspects_supplied_opaque_body() {
         let _guard = TEST_LOCK.lock().unwrap_or_else(|error| error.into_inner());
-        let mut plugin = CorazaPlugin::__new();
+        let mut plugin = WafPlugin::__new();
         plugin
             .__init(&make_context(
                 "SecRuleEngine On\n\

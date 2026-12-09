@@ -181,7 +181,7 @@ SecRule REQUEST_URI_RAW "@contains café" "id:10702,phase:1,pass,severity:INFO"
 
 
 def without_id(result):
-    return {key: value for key, value in result.items() if key != 'coraza.id'}
+    return {key: value for key, value in result.items() if key != 'waf.id'}
 
 
 def run(binary, plugin, root, cpus, policies):
@@ -200,12 +200,12 @@ def run(binary, plugin, root, cpus, policies):
             result = {}
             for label, payload in item.requests:
                 _, ack = client.notify(payload)
-                if ack.get('coraza.__status') != 'ok' or 'coraza.id' not in ack:
+                if ack.get('waf.__status') != 'ok' or 'waf.id' not in ack:
                     raise ValueError(f'{item.name}/{label}: invalid request ACK: {ack}')
                 result[label] = without_id(ack)
                 if item.response_body is not None:
-                    _, reply = client.notify(response(ack['coraza.id'], item.response_body))
-                    if reply.get('coraza.__status') != 'ok' or 'coraza.resp_action' not in reply:
+                    _, reply = client.notify(response(ack['waf.id'], item.response_body))
+                    if reply.get('waf.__status') != 'ok' or 'waf.resp_action' not in reply:
                         raise ValueError(f'{item.name}/{label}: invalid response ACK: {reply}')
                     result[label + '-response'] = without_id(reply)
             results[item.name] = result

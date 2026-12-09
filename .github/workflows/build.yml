@@ -76,7 +76,7 @@ jobs:
         run: |
           make build-profiled-backends
           mkdir -p artifacts
-          for lib in libcoraza_plugin libcoraza_rust_plugin; do
+          for lib in libwaf_plugin libwaf_rust_plugin; do
             name="${lib}-${ARCH}-glibc${GLIBC_VERSION}.so"
             readelf -SW "target/plugin-bundle/${lib}.so" | grep -F .dep-v0
             cp "target/plugin-bundle/${lib}.so" "artifacts/${name}"

@@ -1,7 +1,7 @@
 use std::ffi::c_int;
 
-use coraza_plugin::ffi::{self, to_cstring};
 use criterion::{Criterion, criterion_group, criterion_main};
+use waf_plugin::ffi::{self, to_cstring};
 
 fn setup_waf() -> u64 {
     let directives = concat!(

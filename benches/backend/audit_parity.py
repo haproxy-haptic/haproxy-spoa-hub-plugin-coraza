@@ -78,9 +78,9 @@ def run(binary, plugin, directory, policy, stdout):
         for query, status in PROBES:
             _, result = client.notify(request('POST', query, 'application/x-www-form-urlencoded',
                                               b'marker=two&unused=NONPUBLIC-BODY-request'))
-            if result['coraza.action'] == 'allow':
+            if result['waf.action'] == 'allow':
                 _, resp = client.notify(message('check-response', {
-                    'id': result['coraza.id'], 'status': status, 'version': 'HTTP/1.1',
+                    'id': result['waf.id'], 'status': status, 'version': 'HTTP/1.1',
                     'headers': b'Content-Type: text/plain\r\nX-Repeat: a\r\nX-Repeat: b\r\n',
                     'body': b'NONPUBLIC-BODY-response',
                 }))
@@ -103,7 +103,7 @@ def main():
     for option in ('hub', 'go', 'rust'):
         parser.add_argument('--' + option, type=Path, required=True)
     args = parser.parse_args()
-    with tempfile.TemporaryDirectory(prefix='coraza-audit-') as temp:
+    with tempfile.TemporaryDirectory(prefix='waf-audit-') as temp:
         for name, policy in POLICIES.items():
             expected = {'flags': 4, 'status': 2, 'all': 3, 'detect': 1, 'multi': 1, 'chain': 1, 'crs': 3}[name]
             rows = [run(args.hub.resolve(), lib.resolve(), Path(temp) / (name + backend), policy, name == 'flags')

@@ -9,7 +9,7 @@
 use std::ffi::{c_int, c_long};
 use std::time::{Duration, Instant};
 
-use coraza_plugin::ffi::{self, to_cstring};
+use waf_plugin::ffi::{self, to_cstring};
 
 const CHART_DEFAULT_DIRECTIVES: &str = "Include @coraza.conf-recommended
 SecRxPreFilter On
