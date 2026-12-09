@@ -1788,6 +1788,52 @@ SecRule REQUEST_URI "@streq /test" "id:4,phase:1,deny,status:403,tag:OWASP_CRS"
         }
     }
 
+    /// The embedded CRS passes an ordinary request as HAProxy sends it and
+    /// blocks an attack. The Rust engine once blocked every request through
+    /// 920430, as it took `req.ver` (`1.1`) for the protocol.
+    #[test]
+    fn crs_passes_an_ordinary_request_and_blocks_an_attack() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|error| error.into_inner());
+        let mut plugin = CorazaPlugin::__new();
+        plugin
+            .__init(&make_context(
+                "SecRuleEngine On\nInclude @crs-setup.conf.example\nInclude @owasp_crs/*.conf\n",
+            ))
+            .unwrap();
+        let request = |query: &str| {
+            let mut request = make_check_request("/search");
+            request
+                .args
+                .insert("query".into(), SpoeValue::String(query.into()));
+            request
+                .args
+                .insert("version".into(), SpoeValue::String("1.1".into()));
+            request.args.insert(
+                "headers".into(),
+                SpoeValue::Binary(
+                    b"Host: example.com\r\nUser-Agent: Mozilla/5.0\r\nAccept: text/html\r\n"
+                        .to_vec()
+                        .into(),
+                ),
+            );
+            plugin.__process(&request).unwrap()
+        };
+        let ordinary = request("q=hello+world");
+        assert!(
+            matches!(find_var(&ordinary, "action"), SpoeValue::String(a) if a.as_str() == "allow"),
+            "rule {:?}",
+            find_var(&ordinary, "rule_id")
+        );
+        let attack = request("q=%3Cscript%3Ealert(1)%3C%2Fscript%3E");
+        assert!(
+            matches!(find_var(&attack, "action"), SpoeValue::String(a) if a.as_str() == "deny")
+        );
+        assert!(matches!(
+            find_var(&attack, "rule_id"),
+            SpoeValue::Int32(949110)
+        ));
+    }
+
     /// HAProxy's `req.ver` and `res.ver` give the bare version (`1.1`, `2.0`).
     /// The rules see `HTTP/` and the version, as ModSecurity v3's
     /// `processURI` sets `REQUEST_PROTOCOL`, which CRS 920430 checks against
